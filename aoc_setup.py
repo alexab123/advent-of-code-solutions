@@ -7,7 +7,7 @@ file_template = """def solve(data):
 
     part1 = part2 = 0
 
-    
+
 
     return part1, part2
 

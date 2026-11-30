@@ -8,11 +8,11 @@ def solve(data):
         for i in button:
             new_button[i] = 1
         return new_button
-        
+
     lines = list(map(lambda x: x.split(" "), data.split("\n")))
 
     part1 = part2 = 0
-    
+
     machines = []
 
     for line in lines:
@@ -23,7 +23,7 @@ def solve(data):
             buttons.append(button)
         joltage = tuple(map(int, line[-1][1:-1].split(",")))
         machines.append((target, buttons, joltage))
-        
+
     def adjs(curr, buttons):
         curr = list(curr)
         for button in buttons:
@@ -31,7 +31,7 @@ def solve(data):
             for i in button:
                 adj[i] = "#" if adj[i] == "." else "."
             yield "".join(adj)
-            
+
     def bfs(start, target, buttons):
         q = [(0, start)]
         seen = set([start])
@@ -46,15 +46,15 @@ def solve(data):
                 seen.add(adj)
                 q.append((dist + 1, adj))
         return 0 # Shouldn't reach this
-        
+
     for machine in machines:
         part1 += bfs("." * len(machine[0]), machine[0], machine[1])
-        
+
         buttons = [transform_button(button, len(machine[2])) for button in machine[1]]
         c = np.array([1 for _ in range(len(buttons))]) # Minimize c @ xs. This (array of 1s) would minimize the sum of xs
         integrality = np.array([1 for _ in range(len(buttons))]) # All xs must be integers
-        
-        # Transpose so that each button is its own column because each button is associated with 
+
+        # Transpose so that each button is its own column because each button is associated with
         # one x (the number of times to press that specific button). The dimensions of the matrix would be
         # wrong if we didnt transpose anyway so it becomes obvious that it's correct.
         # For first example input:
@@ -63,15 +63,15 @@ def solve(data):
         #  [0, 0, 1, 1, 1, 0],
         #  [1, 1, 0, 1, 0, 0]]
         # where each column is a button (first column is the button '(3)', second is the button '(1, 3)')
-        # 
+        #
         # Multiplied by
         # [x1, x2, x3, x4, x5, x6]
-        # 
-        # Has to equal the target 
+        #
+        # Has to equal the target
         # [3, 5, 4, 7]
-        # 
+        #
         # So A_eq is the first matrix, and b_eq is the target.
-        # 
+        #
         # The function we are minimizing is the sum of all xi
         # Which is equal to c @ xs because c = [1, 1, 1, 1, 1, 1]
         A_eq = np.array([button for button in buttons]).T
@@ -81,7 +81,7 @@ def solve(data):
         part2 += res.fun
     part2 = int(part2)
     return part1, part2
-    
+
 if __name__ == "__main__":
     from pathlib import Path
     from time import time
