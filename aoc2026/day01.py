@@ -3,9 +3,9 @@ def solve(data):
     from math import prod
     lines = list(map(int, data.split("\n")))
     counts = Counter(lines)
-    sorted_ids = sorted(counts.keys(), key=lambda id: counts[id])
-    part1 = prod(sorted_ids[-3:])
-    part2 = prod(sorted_ids[:3])
+    ranked = sorted(counts.keys(), key=lambda id: counts[id])
+    part1 = prod(ranked[-3:])
+    part2 = prod(ranked[:3])
     return part1, part2
 
 if __name__ == "__main__":
