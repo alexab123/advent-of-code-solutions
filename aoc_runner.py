@@ -1,4 +1,3 @@
-    
 def run(solve, file):
     from pathlib import Path
     from time import time

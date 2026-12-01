@@ -14,5 +14,4 @@ if __name__ == "__main__":
     data = (Path(__file__).parent/"inputs"/"day03.txt").read_text().strip()
     start = time()
     part1, part2 = solve(data)
-    print(f"Part 1: {part1}\nPart 2: {part2}")
-    print(f"Time Taken: {(time() - start)*1000:.2f} ms")
+    print(f"Part 1: {part1}\nPart 2: {part2}\nTime Taken: {(time() - start)*1000:.2f} ms")
