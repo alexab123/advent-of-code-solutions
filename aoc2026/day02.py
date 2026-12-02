@@ -1,8 +1,8 @@
 def solve(data):
-    def get_distance(data):
+    def get_distance(waypoints):
         dist = 0
         pattern = "roygbv"
-        for instr in data:
+        for instr in waypoints:
             dist += 1
             while pattern[dist%len(pattern)] != instr:
                 dist += 1
