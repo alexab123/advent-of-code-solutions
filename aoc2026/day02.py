@@ -1,7 +1,17 @@
 def solve(data):
-    part1 = part2 = 0
+    def get_distance(data):
+        dist = 0
+        pattern = "roygbv"
+        for instr in data:
+            dist += 1
+            while pattern[dist%len(pattern)] != instr:
+                dist += 1
+        return dist
 
+    part1 = get_distance(data)
 
+    data = sorted(data, key=lambda x: "oygbvr".index(x), reverse=True)
+    part2 = get_distance(data)
 
     return part1, part2
 
