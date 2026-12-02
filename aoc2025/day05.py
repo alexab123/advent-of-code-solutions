@@ -8,12 +8,12 @@ def solve(data):
     for l2, r2 in fresh[1:]:
         l1, r1 = combined[-1]
         if r1 >= l2:
-            # Only need to check overlapping in one direction. 
+            # Only need to check overlapping in one direction.
             # The other direction will get checked on the next iteration.
             combined[-1] = (l1, max(r1, r2)) # Combine ranges.
         else:
             combined.append((l2, r2)) # Ranges don't overlap, append.
-            
+
     part1 = part2 = 0
     for l, r in combined:
         for num in available:

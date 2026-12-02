@@ -11,7 +11,7 @@ def solve(data):
         window = bank[:window_size]
         max_index = window.index(str(max(map(int, list(window)))))
         return bank[max_index] + joltage(bank[max_index + 1:], num_remove - max_index)
-    
+
     part1 = sum(int(joltage(bank, len(bank) - 2)) for bank in banks)
     part2 = sum(int(joltage(bank, len(bank) - 12)) for bank in banks)
 
