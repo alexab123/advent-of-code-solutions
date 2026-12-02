@@ -2,9 +2,6 @@ import os
 from pathlib import Path
 
 file_template = """def solve(data):
-
-    lines = data.split("\\n")
-
     part1 = part2 = 0
 
 
