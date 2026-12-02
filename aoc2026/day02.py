@@ -7,12 +7,8 @@ def solve(data):
             while pattern[dist%len(pattern)] != instr:
                 dist += 1
         return dist
-
     part1 = get_distance(data)
-
-    data = sorted(data, key=lambda x: "oygbvr".index(x), reverse=True)
-    part2 = get_distance(data)
-
+    part2 = get_distance(sorted(data, key="oygbvr".index, reverse=True))
     return part1, part2
 
 if __name__ == "__main__":
