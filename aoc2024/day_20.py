@@ -1,7 +1,7 @@
 from pathlib import Path
 
 def solve():
-    
+
     lines = Path(__file__).with_name('day_20_input.txt').open('r').read().strip().split("\n")
 
     start = None
