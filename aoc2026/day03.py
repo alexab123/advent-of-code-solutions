@@ -9,6 +9,7 @@ def solve(data):
     for a in trees:
         for b in trees:
             if b.real <= a.real or b.imag < a.imag: # Skip if b is in the same row or above a, or if b is to the left of a (exactly one has to be <= and exactly one has to be <)
+                # i.e., only search for diagonals that go down and to the right (inclusive of directly down, exclusive of directly right)
                 continue
             center = (a + b) / 2
             diag = (a - b) / 2
@@ -16,8 +17,7 @@ def solve(data):
             c = center - rotated
             d = center + rotated
             if c in trees and d in trees:
-                if diag.real == diag.imag: # The square is axis aligned if the diagonal has equal row and column displacement
-                    part1 += 1
+                part1 += diag.real == diag.imag # The square is axis aligned if the diagonal has equal row and column displacement
                 part2 += 1
     return part1, part2
 
