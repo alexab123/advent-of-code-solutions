@@ -2,17 +2,7 @@ def solve(data):
     barcodes = data.split("\n")
     def required_instructions(barcode):
         for size in range(1, len(barcode)+1):
-            broke = False
-            for i in range(len(barcode)):
-                if barcode[i] == "?":
-                    continue
-                for j in range(i, len(barcode), size):
-                    if barcode[i] != barcode[j] and barcode[j] != "?":
-                        broke = True
-                        break
-                if broke:
-                    break
-            if not broke:
+            if all(len(set(barcode[i::size]) - {"?"}) <= 1 for i in range(size)):
                 return size
     part1 = sum(required_instructions(barcode) for barcode in barcodes)
     part2 = required_instructions("".join(barcodes))
