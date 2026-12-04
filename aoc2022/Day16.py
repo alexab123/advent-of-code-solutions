@@ -1,6 +1,4 @@
-import math
 import itertools
-from Library import *
 
 file = open('AOC2022/AoC_input', 'r')
 input = file.read().strip().split("\n")

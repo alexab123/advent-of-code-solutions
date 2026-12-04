@@ -35,7 +35,7 @@ def solve():
         if curr == target:
             cache[(curr, target, numeric, sequence)] = {sequence + 'A'} # Add 'A' to the end of every sequence
             return cache[(curr, target, numeric, sequence)]
-            
+
         positions = numeric_positions if numeric else directional_positions
 
         d = target-curr
@@ -53,11 +53,11 @@ def solve():
             sequences.update(get_sequences_from_to(curr - 1j, target, numeric, sequence + '<'))
         cache[(curr, target, numeric, sequence)] = sequences
         return cache[(curr, target, numeric, sequence)]
-    
+
     def get_shortest_sequence_length(sequence, directional_keypads_left, numeric): # Gets the length of the shortest sequence
         if (sequence, directional_keypads_left, numeric) in cache:
             return cache[(sequence, directional_keypads_left, numeric)]
-        
+
         if directional_keypads_left == 0:
             cache[(sequence, directional_keypads_left, numeric)] = len(sequence)
             return cache[(sequence, directional_keypads_left, numeric)]
@@ -75,12 +75,12 @@ def solve():
             curr = target
         cache[(sequence, directional_keypads_left, numeric)] = shortest_length
         return cache[(sequence, directional_keypads_left, numeric)]
-    
+
     sequence_cache = {}
     def get_shortest_sequence(sequence, directional_keypads_left, numeric): # Gets the string of the shortest sequence
         if (sequence, directional_keypads_left, numeric) in sequence_cache:
             return sequence_cache[(sequence, directional_keypads_left, numeric)]
-        
+
         if directional_keypads_left == 0:
             sequence_cache[(sequence, directional_keypads_left, numeric)] = sequence
             return sequence_cache[(sequence, directional_keypads_left, numeric)]
