@@ -4,6 +4,7 @@ def solve(data):
         for size in range(1, len(barcode)+1):
             if all(len(set(barcode[i::size]) - {"?"}) <= 1 for i in range(size)):
                 return size
+        return -1
     part1 = sum(required_instructions(barcode) for barcode in barcodes)
     part2 = required_instructions("".join(barcodes))
     return part1, part2
