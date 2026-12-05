@@ -10,7 +10,7 @@ dependencies = [
 ]
 
 [tool.pyright]
-typeCheckingMode = "off"
+typeCheckingMode = "basic"
 
 [tool.ruff.lint]
 ignore = ["ALL"]
