@@ -1,9 +1,6 @@
-from math import sqrt
-
-
 def solve(data):
     from collections import defaultdict
-    part1 = part2 = 0
+    from math import sqrt
     lines = data.split("\n")
     adjs = defaultdict(set)
     for line in lines:
@@ -11,40 +8,14 @@ def solve(data):
         for adj in line[1].split(","):
             adjs[int(line[0])].add(int(adj))
             adjs[int(adj)].add(int(line[0]))
-    def dist_to_edge(start, adjs):
+
+    def bfs(start, adjs, stop):
         seen = set()
         seen.add(start)
         q = [(start, 0)]
         while q:
             curr, depth = q.pop(0)
-            if len(adjs[curr]) < 4:
-                return depth
-            for adj in adjs[curr]:
-                if adj in seen:
-                    continue
-                q.append((adj, depth + 1))
-                seen.add(adj)
-    def get_dists(start, adjs):
-        seen = set()
-        seen.add(start)
-        q = [(start, 0)]
-        dists = {start: 0}
-        while q:
-            curr, depth = q.pop(0)
-            for adj in adjs[curr]:
-                if adj in seen:
-                    continue
-                q.append((adj, depth + 1))
-                dists[adj] = depth + 1
-                seen.add(adj)
-        return dists
-    def get_dist_to(start, target, adjs):
-        seen = set()
-        seen.add(start)
-        q = [(start, 0)]
-        while q:
-            curr, depth = q.pop(0)
-            if curr == target:
+            if stop(curr):
                 return depth
             for adj in adjs[curr]:
                 if adj in seen:
@@ -53,22 +24,27 @@ def solve(data):
                 seen.add(adj)
         return -1
 
+    def get_dist_to(start, target, adjs):
+        return bfs(start, adjs, lambda curr: curr == target)
+    def get_dist_to_edge(start, adjs):
+        return bfs(start, adjs, lambda curr: len(adjs[curr]) < 4)
+
     for node in adjs:
-        if dist_to_edge(node, adjs) == sqrt(len(adjs)) // 2:
+        if get_dist_to_edge(node, adjs) == sqrt(len(adjs)) // 2:
             part1 = node
             break
+
+
+
+    corners = set()
+    for node in adjs:
+        if len(adjs[node]) == 2:
+            corners.add(node)
     coords = {}
     coords[1] = 47+30j
     coords[2] = 29+59j
     coords[3] = 56+35j
-    example_coords = {}
-    example_coords[1] = 11+20j
-    example_coords[2] = 10+22j
-    example_coords[3] = 12+20j
-    #coords = example_coords
-    target = 2026
-
-    def calculate_coords(target, coords, adjs):
+    def get_possible_coords(target, coords, adjs):
         total_possible_coords = set()
         for node in coords:
             possible_coords = set()
@@ -83,43 +59,24 @@ def solve(data):
                 total_possible_coords = possible_coords
             else:
                 total_possible_coords = total_possible_coords.intersection(possible_coords)
-
         return total_possible_coords
 
-    while target not in coords:
-        for node in adjs:
-            coord = calculate_coords(node, coords, adjs)
-            if len(coord) == 1:
-                coords[node] = list(coord)[0]
-                #print(calculate_coords(node, coords, adjs))
-                #print(node)
-            print(len(coords))
-    print(coords[target])
+    corner1 = list(corners)[0]
+    for corner in corners:
+        if get_dist_to(corner, corner1, adjs) == sqrt(len(adjs)) - 1:
+            corner2 = corner
+            break
+    corner1_coords = get_possible_coords(corner1, coords, adjs)
+    corner2_coords = get_possible_coords(corner2, coords, adjs)
+    for c1 in corner1_coords:
+        for c2 in corner2_coords:
+            if c1.real == c2.real or c1.imag == c2.imag:
+                coords[corner1] = c1
+                coords[corner2] = c2
+                break
+    target_coord = list(get_possible_coords(2026, coords, adjs))[0]
+    part2 = f"{int(target_coord.real)},{int(target_coord.imag)}"
     return part1, part2
-
-"""
-    total_possible_coords = set()
-    for node in (1,2,3):
-        possible_coords = set()
-        dist = get_dist_to(node, target, adjs)
-        print(dist)
-        for dr in range(dist+1):
-            dc = dist - dr
-            for s1 in -1, 1:
-                for s2 in -1, 1:
-                    d = dr*s1 + 1j*dc*s2
-                    possible_coords.add(coords[node]+d)
-        print()
-        if len(total_possible_coords) == 0:
-            total_possible_coords = possible_coords
-        else:
-            total_possible_coords = total_possible_coords.intersection(possible_coords)
-
-        print(len(total_possible_coords))
-        print(total_possible_coords)
-"""
-
-    #47,54 wrong
 
 if __name__ == "__main__":
     from pathlib import Path
