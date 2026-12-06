@@ -1,13 +1,6 @@
 def solve(data):
     from collections import defaultdict
     from math import sqrt
-    lines = data.split("\n")
-    adjs = defaultdict(set)
-    for line in lines:
-        line = line.split("-")
-        for adj in line[1].split(","):
-            adjs[int(line[0])].add(int(adj))
-            adjs[int(adj)].add(int(line[0]))
 
     def bfs(start, adjs, stop):
         seen = set()
@@ -29,43 +22,52 @@ def solve(data):
     def get_dist_to_edge(start, adjs):
         return bfs(start, adjs, lambda curr: len(adjs[curr]) < 4)
 
-    for node in adjs:
-        if get_dist_to_edge(node, adjs) == sqrt(len(adjs)) // 2:
-            part1 = node
-            break
-
-
-
-    corners = set()
-    for node in adjs:
-        if len(adjs[node]) == 2:
-            corners.add(node)
-    coords = {}
-    coords[1] = 47+30j
-    coords[2] = 29+59j
-    coords[3] = 56+35j
+    # Returns all possible coordinates of a target node based on the distances from the target node to the
+    # nodes that we have the coordinates of in the 'coords' dictionary.
     def get_possible_coords(target, coords, adjs):
-        total_possible_coords = set()
+        possible_coords = set()
         for node in coords:
-            possible_coords = set()
+            current_possible_coordss = set()
             dist = get_dist_to(node, target, adjs)
             for dr in range(dist+1):
                 dc = dist - dr
                 for s1 in -1, 1:
                     for s2 in -1, 1:
                         d = dr*s1 + 1j*dc*s2
-                        possible_coords.add(coords[node]+d)
-            if len(total_possible_coords) == 0:
-                total_possible_coords = possible_coords
+                        current_possible_coordss.add(coords[node]+d)
+            if len(possible_coords) == 0:
+                possible_coords = current_possible_coordss
             else:
-                total_possible_coords = total_possible_coords.intersection(possible_coords)
-        return total_possible_coords
+                possible_coords &= current_possible_coordss
+        return possible_coords
 
+    lines = data.split("\n")
+    adjs = defaultdict(set)
+    for line in lines:
+        line = line.split("-")
+        for adj in line[1].split(","):
+            adjs[int(line[0])].add(int(adj))
+            adjs[int(adj)].add(int(line[0]))
+
+    for node in adjs:
+        if get_dist_to_edge(node, adjs) == sqrt(len(adjs)) // 2:
+            part1 = node
+            break
+
+    corners = set()
+    for node in adjs:
+        if len(adjs[node]) == 2:
+            corners.add(node)
     corner1 = list(corners)[0]
     for corner in corners:
         if get_dist_to(corner, corner1, adjs) == sqrt(len(adjs)) - 1:
             corner2 = corner
             break
+
+    coords = {}
+    coords[1] = 47+30j
+    coords[2] = 29+59j
+    coords[3] = 56+35j
     corner1_coords = get_possible_coords(corner1, coords, adjs)
     corner2_coords = get_possible_coords(corner2, coords, adjs)
     for c1 in corner1_coords:
