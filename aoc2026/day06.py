@@ -70,12 +70,15 @@ def solve(data):
     coords[3] = 56+35j
     corner1_coords = get_possible_coords(corner1, coords, adjs)
     corner2_coords = get_possible_coords(corner2, coords, adjs)
+    # Find the coordinates of two non-opposite corners by checking which of their possible coordinates
+    # have either the same x or y value.
     for c1 in corner1_coords:
         for c2 in corner2_coords:
             if c1.real == c2.real or c1.imag == c2.imag:
                 coords[corner1] = c1
                 coords[corner2] = c2
                 break
+    # Once we have the coordinates of two non-opposite corners, we can fix the coordinates of any other node.
     target_coord = list(get_possible_coords(2026, coords, adjs))[0]
     part2 = f"{int(target_coord.real)},{int(target_coord.imag)}"
     return part1, part2
