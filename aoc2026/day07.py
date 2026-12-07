@@ -77,18 +77,21 @@ def solve(data):
         # instructions = instructions.difference(to_remove)
         # if len(instructions) != s:
         #     changed = True
+        print(len(instructions))
 
     print(instructions)
     #print(instructions)
     #for i in instructions:
      #   print(i)
 
+    cache = {}
     def evaluate(node, seen, depth):
+        if node in cache:
+            return cache[node]
         ans = set()
         for instr in instructions:
             if instr[1] != node:
                 continue
-            print("INS2: ", instr)
             if instr in seen:
                 continue
             t = instr[0]
@@ -113,10 +116,10 @@ def solve(data):
                 if e1 == None or e2 == None:
                     continue
                 ans.add(e1-e2+e1)
-        if depth == 0:
-            print(ans)
+
         for a in ans:
             if a != None:
+                cache[node] = a
                 return a
         #print("end", node, ans, len(seen))
         return None
@@ -128,7 +131,7 @@ def solve(data):
 #
 # TODO: PHJK is between BRBRD and GDSCRW... something about betwenn... a between b and c aslo says something about b and c
 
-    print(evaluate("b", set(), 0))
+    print(evaluate("X", set(), 0))
     # all_instructions = set()
     # for src, instruction_set in instructions.items():
     #     for instruction in instruction_set:
