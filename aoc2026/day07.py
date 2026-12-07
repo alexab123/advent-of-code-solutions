@@ -1,3 +1,4 @@
+
 def solve(data):
     from collections import defaultdict
     from functools import cache
@@ -12,99 +13,181 @@ def solve(data):
             src, pos = line.split(" is at ")
             r,c = map(int, pos.split(","))
             coords[src] = r + 1j*c
+            instructions.add(("a", src, r + 1j*c))
             nodes.add(src)
         elif "from" in line:
             src, line = line.split(" is ")
             d, target = line.split(" from ")
             dr, dc = map(int, d.split(","))
             adjs[target].add(src)
-            instructions[src].add(("f", target, dr+1j*dc))
-            instructions[target].add(("f", src, -1*(dr+1j*dc)))
+            instructions.add(("f", src, target, dr+1j*dc))
+            instructions.add(("f", target, src, -1*(dr+1j*dc)))
             nodes.add(src)
         else:
             src, others = line.split(" is between ")
             others = others.split(" and ")
-            instructions[src].add(("b", *sorted(others)))
+            instructions.add(("b", src, *sorted(others)))
             nodes.add(src)
             for adj in others:
                 adjs[adj].add(src)
+    #print(instructions)
+
+    changed = True
+    while changed == True:
+        changed = False
+        new_instructions = set()
+        to_remove = set()
+        for instr1 in instructions:
+            for instr2 in instructions:
+                if instr1 == instr2:
+                    continue
+
+                type1, type2 = instr1[0], instr2[0]
+
+                if type1 == type2 == "b":
+                    src1, b11, b12 = instr1[1:]
+                    src2, b21, b22 = instr2[1:]
+                    if b11 == b21 and b12 == b22: # they are both between the same variables, so they are 0 from eachother
+                        new_instructions.add(("f", src1, src2, 0))
+                        new_instructions.add(("f", src2, src1, 0))
+                        to_remove.add(instr1)
+                        to_remove.add(instr2)
+
+                if type1 == type2 == "f":
+                    src1, end1, d1 = instr1[1:]
+                    src2, end2, d2 = instr2[1:]
+                    if end1 == end2: # they are both a distance form the same variable
+                        new_instructions.add(("f", src1, src2, d1-d2))
+                        new_instructions.add(("f", src2, src1, d2-d1))
+                        to_remove.add(instr1)
+                        to_remove.add(instr2)
+        s = len(instructions)
+        instructions = instructions.union(new_instructions)
+        if len(instructions) == s:
+            changed = True
+
+        # s = len(instructions)
+        # instructions = instructions.difference(to_remove)
+        # if len(instructions) == s:
+        #     changed = True
+    #print(instructions)
+    #for i in instructions:
+     #   print(i)
 
 
-    all_instructions = set()
-    for src, instruction_set in instructions.items():
-        for instruction in instruction_set:
-            all_instructions.add((src, *instruction))
-    # for i1 in all_instructions:
-    #     for i2 in all_instructions:
-    #         if i1 == i2:
-    #             continue
-    #         if i1[1] == i2[1] == "b":
-    #             # something can be between two unknowns and something else can also be between those two unknowns, so set coords equal to coords of that other thing
-    #             if i1[2] == i2[2] and i1[3] == i1[3]: # If its a same betweener:
-    #                 # create new instruction where both nodes are 0 from eachother
-    #                 node1, node2 = i1[0], i2[0]
-    #                 instructions[node1].add(("f", node2, 0))
-    #                 instructions[node2].add(("f", node1, 0))
-    #         elif i1[1] == i2[1] == "f":
-    #             if i1[2] == i2[2]: # If its a same from
-    #                 node1, node2 = i1[0], i2[0]
-    #                 x, y = i1[3], i2[3]
-    #                 instructions[node1].add(("f", node2, y - x))
-    #                 instructions[node2].add(("f", node1, x - y))
+    def evaluate(node, seen):
+        seen.add(node)
+        ans = set()
+        for instr in instructions:
+            if instr[1] != node:
+                continue
+            if instr in seen:
+                continue
+            seen.add(instr)
+            print("INS: ", instr)
+            t = instr[0]
+            if t == "a":
+                ans.add(instr[2])
+            elif t == "f":
+                e = evaluate(instr[2], seen)
+                if e == None:
+                    continue
+                ans.add(e + instr[3])
+            elif t == "b":
+                e1 = evaluate(instr[2], seen)
+                e2 = evaluate(instr[3], seen)
+                if e1 == None or e2 == None:
+                    continue
+                ans.add((e1+e2)/2)
+        for a in ans:
+            if a != None:
+                return a
+        print("end", node, ans, len(seen))
+        return None
+# FRJKTS is -112,-25 from X
+# FRJKTS is -100,-10 from JCKFKF
+# JCKFKF is between BB and SDGDFD
+# BTPGVF is between SDGDFD and BB
+# BTPGVF is at 19,10
+#
+# TODO: PHJK is between BRBRD and GDSCRW... something about betwenn... a between b and c aslo says something about b and c
 
-    # !!! TODO: might have to do double way insturctions like from is also to in the negative
+    print(evaluate("VSQQS", set()))
+    # all_instructions = set()
+    # for src, instruction_set in instructions.items():
+    #     for instruction in instruction_set:
+    #         all_instructions.add((src, *instruction))
+    # # for i1 in all_instructions:
+    # #     for i2 in all_instructions:
+    # #         if i1 == i2:
+    # #             continue
+    # #         if i1[1] == i2[1] == "b":
+    # #             # something can be between two unknowns and something else can also be between those two unknowns, so set coords equal to coords of that other thing
+    # #             if i1[2] == i2[2] and i1[3] == i1[3]: # If its a same betweener:
+    # #                 # create new instruction where both nodes are 0 from eachother
+    # #                 node1, node2 = i1[0], i2[0]
+    # #                 instructions[node1].add(("f", node2, 0))
+    # #                 instructions[node2].add(("f", node1, 0))
+    # #         elif i1[1] == i2[1] == "f":
+    # #             if i1[2] == i2[2]: # If its a same from
+    # #                 node1, node2 = i1[0], i2[0]
+    # #                 x, y = i1[3], i2[3]
+    # #                 instructions[node1].add(("f", node2, y - x))
+    # #                 instructions[node2].add(("f", node1, x - y))
 
-    @cache
-    def evaluate_old(target):
-        print(target)
-        if target in coords:
-            return coords[target]
-        instructionss = instructions[target]
-        for instruction in instructionss:
-            if instruction[0] == "b":
-                node1, node2 = instruction[1:]
-                if node1 in coords and node2 in coords:
-                    return (coords[node1] + coords[node2])/2
-                else:
-                    return (evaluate_old(node1) + evaluate_old(node2))/2
-            else:
-                node, d = instruction[1:]
-                if node in coords:
-                    return coords[node] + d
-                else:
-                    return evaluate_old(node) + d
+    # # !!! TODO: might have to do double way insturctions like from is also to in the negative
+
+    # @cache
+    # def evaluate_old(target):
+    #     print(target)
+    #     if target in coords:
+    #         return coords[target]
+    #     instructionss = instructions[target]
+    #     for instruction in instructionss:
+    #         if instruction[0] == "b":
+    #             node1, node2 = instruction[1:]
+    #             if node1 in coords and node2 in coords:
+    #                 return (coords[node1] + coords[node2])/2
+    #             else:
+    #                 return (evaluate_old(node1) + evaluate_old(node2))/2
+    #         else:
+    #             node, d = instruction[1:]
+    #             if node in coords:
+    #                 return coords[node] + d
+    #             else:
+    #                 return evaluate_old(node) + d
 
 
-    # ('f', "y", d1)
-    # src = y + d1
-    # (x, f, y, d2)
-    # x = y + d2
-    # x -d2 = y
-    # src = x + d1 - d2
+    # # ('f', "y", d1)
+    # # src = y + d1
+    # # (x, f, y, d2)
+    # # x = y + d2
+    # # x -d2 = y
+    # # src = x + d1 - d2
 
 
-    def get_adjs(instr):
-        if instr[0] == "f":
-            y, d1 = instr[1:]
-            for instruction in all_instructions:
-                x = instruction[0]
-                if x == y and instruction[1] == "f":
-                    d2 = instruction[3]
-                    yield ("f", x, d1 - d2)
-        else:
-            node1, node2 = instr[1:]
+    # def get_adjs(instr):
+    #     if instr[0] == "f":
+    #         y, d1 = instr[1:]
+    #         for instruction in all_instructions:
+    #             x = instruction[0]
+    #             if x == y and instruction[1] == "f":
+    #                 d2 = instruction[3]
+    #                 yield ("f", x, d1 - d2)
+    #     else:
+    #         node1, node2 = instr[1:]
 
-    for i in get_adjs(('f', "FRJKTS", 112+25j)):
-        print(i)
-    q = []
-    seen = set()
-    indegree = defaultdict(int)
-    for node in adjs:
-        for adj in adjs[node]:
-            indegree[adj] += 1
-    for node in nodes:
-        if indegree[node] == 0:
-            q.append(node)
+    # for i in get_adjs(('f', "FRJKTS", 112+25j)):
+    #     print(i)
+    # q = []
+    # seen = set()
+    # indegree = defaultdict(int)
+    # for node in adjs:
+    #     for adj in adjs[node]:
+    #         indegree[adj] += 1
+    # for node in nodes:
+    #     if indegree[node] == 0:
+    #         q.append(node)
     #print(q)
     # while q:
     #     curr = q.pop(0)
