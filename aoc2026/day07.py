@@ -1,257 +1,295 @@
+from collections import defaultdict
+
 
 def solve(data):
-    from collections import defaultdict
-    from functools import cache
     part1 = part2 = 0
     lines = data.splitlines()
-    coords = {}
-    adjs = defaultdict(set)
     instructions = set()
+    dp = {}
     nodes = set()
+    starts = set()
     for line in lines:
         if "at" in line:
             src, pos = line.split(" is at ")
             r,c = map(int, pos.split(","))
-            coords[src] = r + 1j*c
             instructions.add(("a", src, r + 1j*c))
+            starts.add(src)
+            dp[src] = r+1j*c
             nodes.add(src)
         elif "from" in line:
             src, line = line.split(" is ")
             d, target = line.split(" from ")
             dr, dc = map(int, d.split(","))
-            adjs[target].add(src)
             instructions.add(("f", src, target, dr+1j*dc))
             instructions.add(("f", target, src, -1*(dr+1j*dc)))
             nodes.add(src)
+            nodes.add(target)
+
         else:
             src, others = line.split(" is between ")
-            others = others.split(" and ")
-            instructions.add(("b", src, *sorted(others)))
+            e1, e2 = others.split(" and ")
+            instructions.add(("b", src, *sorted([e1, e2])))
+            instructions.add(("d", e1, src, e2))
+            instructions.add(("d", e2, src, e1))
             nodes.add(src)
-            for adj in others:
-                adjs[adj].add(src)
-    #print(instructions)
+            nodes.add(e1)
+            nodes.add(e2)
 
-    changed = True
-    while changed == True:
-        changed = False
-        new_instructions = set()
-        to_remove = set()
-        for instr in instructions:
-            if instr[0] == "b":
-                src, e1, e2 = instr[1:]
-                new_instructions.add(("d", e1, *sorted([src, e2])))
-                new_instructions.add(("d", e2, *sorted([src, e1])))
-
-        for instr1 in instructions:
-            for instr2 in instructions:
-                if instr1 == instr2:
-                    continue
-
-                type1, type2 = instr1[0], instr2[0]
-
-                if type1 == type2 == "b":
-                    src1, b11, b12 = instr1[1:]
-                    src2, b21, b22 = instr2[1:]
-                    if b11 == b21 and b12 == b22: # they are both between the same variables, so they are 0 from eachother
-                        new_instructions.add(("f", src1, src2, 0))
-                        new_instructions.add(("f", src2, src1, 0))
-                        to_remove.add(instr1)
-                        to_remove.add(instr2)
-
-                if type1 == type2 == "f":
-                    src1, end1, d1 = instr1[1:]
-                    src2, end2, d2 = instr2[1:]
-                    if end1 == end2: # they are both a distance form the same variable
-                        new_instructions.add(("f", src1, src2, d1-d2))
-                        new_instructions.add(("f", src2, src1, d2-d1))
-                        to_remove.add(instr1)
-                        to_remove.add(instr2)
-        s = len(instructions)
-        instructions = instructions.union(new_instructions)
-        if len(instructions) != s:
-            changed = True
-
-
-        # s = len(instructions)
-        # instructions = instructions.difference(to_remove)
-        # if len(instructions) != s:
-        #     changed = True
-        print(len(instructions))
-
-    print(instructions)
-    #print(instructions)
-    #for i in instructions:
-     #   print(i)
-
-    cache = {}
-    def evaluate(node, seen, depth):
-        if node in cache:
-            return cache[node]
-        ans = set()
-        for instr in instructions:
-            if instr[1] != node:
+    for instr1 in instructions.copy():
+        for instr2 in instructions.copy():
+            if instr1 == instr2:
                 continue
-            if instr in seen:
+            if instr1[0] == instr2[0] == "b":
+                src1, e11, e12 = instr1[1:]
+                src2, e21, e22 = instr2[1:]
+                if src1 == src2 and e11 == e21:
+                    instructions.add(("f", e12, e22, 0))
+                    instructions.add(("f", e22, e12, 0))
+                if src1 == src2 and e12 == e22:
+                    instructions.add(("f", e11, e21, 0))
+                    instructions.add(("f", e21, e11, 0))
+
+
+    parent = dict() # find edges that are equidistant ot each other using union find
+    def find(node):
+        if parent[node] != node:
+            parent[node] = find(parent[node])
+        return parent[node]
+    def union(node1, node2):
+        root1, root2 = find(node1), find(node2)
+        if root1 != root2:
+            parent[root1] = root2
+
+    for n1 in nodes: # Initialize all edges as their own parent
+        for n2 in nodes:
+            if n1 == n2:
                 continue
-            t = instr[0]
-            if t == "a":
-                #print("AT ", node, depth)
-                ans.add(instr[2])
+            e1 = (n1, n2)
+            e2 = (n2, n1)
+            parent[e1] = e1
+            parent[e2] = e2
+
+    for instr in instructions:
+        t = instr[0]
+        if t == "b":
+            src, e1, e2 = instr[1], instr[2], instr[3]
+            union((e1, src), (src, e2))
+            union((src, e1), (e2, src))
+    groups = defaultdict(set)
+    for edge in parent:
+        groups[find(edge)].add(edge)
+
+    print()
+    edge_vectors = {}
+    positions = {}
+    for instr in instructions:
+        t = instr[0]
+        if t == "a":
+            positions[instr[1]] = instr[2]
+        elif t == "f":
+            edge_vectors[find((instr[2], instr[1]))] = instr[3]
+            edge_vectors[find((instr[1], instr[2]))] = -instr[3]
+    for node1 in nodes:
+        for node2 in nodes:
+            if node1 == node2:
+                continue
+            if node1 in positions and node2 in positions:
+                edge_vectors[find((node1, node2))] = positions[node2] - positions[node1]
+                edge_vectors[find((node2, node1))] = positions[node1] - positions[node2]
+    #print(edge_vectors)
+    #print(edge_vectors[find(("c", "a"))])
+    # {('TJ', 'KB'), ('FTB', 'KB'), ('KB', 'TBH')}
+    # so FTB and TJ should be equal
+    def relax_vectors(discovered):
+        pass
+    def get_vector(start, end):
+        if start in positions and end in positions:
+            return positions[end] - positions[start]
+        if (start, end) in edge_vectors:
+            return edge_vectors[find((start, end))]
+    # a = (b+c)/2 ; a is between b and c
+    # 2a-c = b
+    # 2a-b = c
+
+    # c = (a+x)/2 c is between a and x
+    # 2c-a = x
+    # -> 4a-2b-a=x -> 3a-2b=x
+    for instr1 in instructions.copy():
+        for instr2 in instructions.copy():
+            if instr1 == instr2:
+                continue
+            t1, src1 = instr1[0], instr1[1]
+            t2, src2 = instr2[0], instr2[1]
+            if t1 == t2 == "b" or t1 == t2 == "d":
+                e11, e12 = instr1[2], instr1[3]
+                e21, e22 = instr2[2], instr2[3]
+                if e11 == e21 and e12 == e22:
+                    instructions.add(("f", src1, src2, 0))
+                    instructions.add(("f", src2, src1, 0))
+
+    # a = 2x-y ->
+    # b = 2y-x
+
+
+    # a is 10 from b
+    # c is 20 from b
+    adjs = defaultdict(set)
+    for instr in instructions:
+        t, src = instr[0], instr[1]
+        if t == "f":
+            adjs[src].add(instr[2])
+        elif t == "b" or t == "d":
+            adjs[src].add(instr[2])
+            adjs[src].add(instr[3])
+
+    def relax():
+        r = False
+        for l in groups.values():
+            if len(l) > 2:
+                seen = set()
+                all_nodes = set()
+                for edge in l:
+                    for node in edge:
+                        all_nodes.add(node)
+                        if node in dp:
+                            seen.add(node)
+                if len(seen) == 2:
+                    seen1, seen2 = list(seen)
+                    if dp[seen1] == dp[seen2]:
+                        for node in all_nodes:
+                            dp[node] = dp[seen1]
+                        print(l, seen)
+                    r = True
+        return r
+
+    #then we know that a = b+10 and c = b+20 so we also know that c = a-10+20... so if we know a or c then we know the other... but if we know a or c then we must also know b so it doesnt matter
+    changes = 1
+    while changes > 0:
+        changes = 0
+        #print(len(dp))
+        for instr in instructions.copy():
+            t, src = instr[0], instr[1]
+            if src in dp:
+                instructions.remove(instr)
+                changes += 1
             elif t == "f":
-                e = evaluate(instr[2], seen.union({instr}), depth+1)
-                if e == None:
-                    continue
-                ans.add(e + instr[3])
+                if instr[2] in dp:
+                    dp[src] = dp[instr[2]] + instr[3]
+                    changes += 1
+                    instructions.remove(instr)
             elif t == "b":
-                e1 = evaluate(instr[2], seen.union({instr}), depth+1)
-                e2 = evaluate(instr[3], seen.union({instr}), depth+1)
-                if e1 == None or e2 == None:
-                    continue
-                ans.add((e1+e2)/2)
+                if instr[2] in dp and instr[3] in dp:
+                    dp[src] = (dp[instr[2]] + dp[instr[3]])/2
+                    changes += 1
+                    instructions.remove(instr)
             elif t == "d":
-                #print("INSD", instr)
-                e1 = evaluate(instr[2], seen.union({instr}), depth+1)
-                e2 = evaluate(instr[3], seen.union({instr}), depth+1)
-                if e1 == None or e2 == None:
-                    continue
-                ans.add(e1-e2+e1)
+                if instr[2] in dp and instr[3] in dp:
+                    dp[src] = 2*dp[instr[2]] - dp[instr[3]]
+                    changes += 1
+                    instructions.remove(instr)
+        if relax():
+            changes += 1
+        print(len(dp))
+        # a is between c and b
+        # c is between x and a
+        # x is at 10,0
+        # b is at 19,0
 
-        for a in ans:
-            if a != None:
-                cache[node] = a
-                return a
-        #print("end", node, ans, len(seen))
-        return None
-# FRJKTS is -112,-25 from X
-# FRJKTS is -100,-10 from JCKFKF
-# JCKFKF is between BB and SDGDFD
-# BTPGVF is between SDGDFD and BB
-# BTPGVF is at 19,10
-#
-# TODO: PHJK is between BRBRD and GDSCRW... something about betwenn... a between b and c aslo says something about b and c
-
-    print(evaluate("X", set(), 0))
-    # all_instructions = set()
-    # for src, instruction_set in instructions.items():
-    #     for instruction in instruction_set:
-    #         all_instructions.add((src, *instruction))
-    # # for i1 in all_instructions:
-    # #     for i2 in all_instructions:
-    # #         if i1 == i2:
-    # #             continue
-    # #         if i1[1] == i2[1] == "b":
-    # #             # something can be between two unknowns and something else can also be between those two unknowns, so set coords equal to coords of that other thing
-    # #             if i1[2] == i2[2] and i1[3] == i1[3]: # If its a same betweener:
-    # #                 # create new instruction where both nodes are 0 from eachother
-    # #                 node1, node2 = i1[0], i2[0]
-    # #                 instructions[node1].add(("f", node2, 0))
-    # #                 instructions[node2].add(("f", node1, 0))
-    # #         elif i1[1] == i2[1] == "f":
-    # #             if i1[2] == i2[2]: # If its a same from
-    # #                 node1, node2 = i1[0], i2[0]
-    # #                 x, y = i1[3], i2[3]
-    # #                 instructions[node1].add(("f", node2, y - x))
-    # #                 instructions[node2].add(("f", node1, x - y))
-
-    # # !!! TODO: might have to do double way insturctions like from is also to in the negative
-
-    # @cache
-    # def evaluate_old(target):
-    #     print(target)
-    #     if target in coords:
-    #         return coords[target]
-    #     instructionss = instructions[target]
-    #     for instruction in instructionss:
-    #         if instruction[0] == "b":
-    #             node1, node2 = instruction[1:]
-    #             if node1 in coords and node2 in coords:
-    #                 return (coords[node1] + coords[node2])/2
-    #             else:
-    #                 return (evaluate_old(node1) + evaluate_old(node2))/2
-    #         else:
-    #             node, d = instruction[1:]
-    #             if node in coords:
-    #                 return coords[node] + d
-    #             else:
-    #                 return evaluate_old(node) + d
-
-
-    # # ('f', "y", d1)
-    # # src = y + d1
-    # # (x, f, y, d2)
-    # # x = y + d2
-    # # x -d2 = y
-    # # src = x + d1 - d2
-
-
-    # def get_adjs(instr):
-    #     if instr[0] == "f":
-    #         y, d1 = instr[1:]
-    #         for instruction in all_instructions:
-    #             x = instruction[0]
-    #             if x == y and instruction[1] == "f":
-    #                 d2 = instruction[3]
-    #                 yield ("f", x, d1 - d2)
-    #     else:
-    #         node1, node2 = instr[1:]
-
-    # for i in get_adjs(('f', "FRJKTS", 112+25j)):
-    #     print(i)
-    # q = []
-    # seen = set()
-    # indegree = defaultdict(int)
-    # for node in adjs:
-    #     for adj in adjs[node]:
-    #         indegree[adj] += 1
-    # for node in nodes:
-    #     if indegree[node] == 0:
-    #         q.append(node)
-    #print(q)
-    # while q:
-    #     curr = q.pop(0)
-    #     if curr not in coords:
-    #         coords[curr] = evaluate(curr, coords)
-    #     for adj in adjs[curr]:
-    #         indegree[adj] -= 1
-    #         if indegree[adj] == 0:
-    #             q.append(adj)
-    # print(coords["BTPGVF"])
-    #print(all_instructions)
-    # print(instructions["FRJKTS"])
-    # print(instructions["JCKFKF"])
-    # print(instructions["X"])
-    # print(instructions["BTPGVF"])
-    # print(instructions["DT"])
-    # print(instructions["VRRPNB"])
-    # print(instructions["MC"])
-    #print(evaluate("X"))
-    #print(instructions["NTHSMV"])
-    #print(instructions["PTSCQP"])
-    #print(evaluate("SHOVEL"))
-    #print(instructions["X"])
-    #print(evaluate("X", coords))
+    # for l in groups.values():
+    #     if len(l) > 2:
+    #         seen = set()
+    #         for edge in l:
+    #             for node in edge:
+    #                 if node in dp:
+    #                     seen.add(node)
+    #         if len(seen) == 2:
+    #             print(l, seen)
     #
+    #print(dp["X"])
+    target = "SHOVEL"
+    q = [target]
+    seen = set(q)
+    while q:
+        curr = q.pop(0)
+        if curr in dp:
+            dp.pop(curr)
 
-# wont always be able to evaluate somethibg... something swill be unkown forever but will act has in between vairabels
-# like if x and y are both between w and z... w and z can be unknown but x and y are equal
+        else:
+            pass
+            #print(curr)
+        for adj in adjs[curr]:
+            if adj not in seen:
+                q.append(adj)
+                seen.add(adj)
+    print(len(starts))
+    starts = starts.difference(seen)
+    print(len(starts))
+    target = "VM"
+    q = [target]
+    seen = set(q)
+    while q:
+        curr = q.pop(0)
+        if curr in dp:
+            if curr in starts:
+                print("STARTS:", curr)
+            else:
+                print("DP:", curr, dp[curr])
 
+        else:
+            print(curr)
+        for adj in adjs[curr]:
+            if adj not in seen:
+                q.append(adj)
+                seen.add(adj)
 
-# something can be between two unknowns and something else can also be between those two unknowns, so set coords equal to coords of that other thing
-# so create insturction where it is 0 from the other one
-#
-# something can be x from a node1 and also y from node2, making something = node1 + x = node2 + y => node1 = node2 + y -x
-# so make a new instruction that does this
-#
-# something can be
-# FRJKTS is -112,-25 from X
-# FRJKTS is -112,-25 from JCKFKF
+    edges = set()
+    for src in adjs:
+        for adj in adjs[src]:
+            edges.add((src, adj))
+    import networkx as nx
+    import matplotlib.pyplot as plt
+    G = nx.from_edgelist(edges)
 
-# JCKFKF is between BB and SDGDFD
-# BTPGVF is between SDGDFD and BB
-# BTPGVF is between DT and PTSCQP
-# DT is +280,+2 from VRRPNB
+    # Compute node positions using a layout algorithm
+    pos = nx.spring_layout(G, seed=42)
 
+    # Customize styling
+    plt.figure(figsize=(14, 8))
+    nx.draw_networkx(
+        G,
+        pos=pos,
+        with_labels=True,
+        node_color="skyblue",
+        node_size=1,
+        edge_color="gray",
+        font_size=6,
+        font_weight="bold"
+    )
+
+    plt.axis("off")  # Hide the outer border/axes
+    plt.savefig("graph.png", dpi=300)  # Save to file if needed
+    plt.show()
+    for root in starts:
+        paths = list(nx.all_simple_paths(G, source=root, target="X"))
+        break
+    print(paths)
+    print('---------')
+    print(len(starts.intersection(seen)))
+    print(len(starts.difference(seen)))
+    print(len(seen))
+    print(len(starts))
+    print(dp["BFQ"])
+    # RB
+    # print(dp["RSCC"])
+    # print(dp["MDC"])
+    # print(dp["RDFDBK"])
+    # print(dp["RDFDBK"])
+    # print(dp["RDFDBK"])
+    # print(dp["GPVS"])
+    # print(dp["WBW"])
+    # print(dp["RB"])
+#12504,12494 wrong
+#13760,11695 wrong
     return part1, part2
 
 if __name__ == "__main__":
