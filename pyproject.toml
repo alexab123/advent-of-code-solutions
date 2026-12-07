@@ -9,6 +9,7 @@ dependencies = [
   "networkx>=3.7",
   "numpy>=2.3.5",
   "scipy>=1.16.3",
+  "sympy>=1.14.0",
 ]
 
 [tool.pyright]
