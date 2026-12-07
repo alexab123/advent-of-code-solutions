@@ -37,6 +37,12 @@ def solve(data):
         changed = False
         new_instructions = set()
         to_remove = set()
+        for instr in instructions:
+            if instr[0] == "b":
+                src, e1, e2 = instr[1:]
+                new_instructions.add(("d", e1, *sorted([src, e2])))
+                new_instructions.add(("d", e2, *sorted([src, e1])))
+
         for instr1 in instructions:
             for instr2 in instructions:
                 if instr1 == instr2:
@@ -63,46 +69,56 @@ def solve(data):
                         to_remove.add(instr2)
         s = len(instructions)
         instructions = instructions.union(new_instructions)
-        if len(instructions) == s:
+        if len(instructions) != s:
             changed = True
+
 
         # s = len(instructions)
         # instructions = instructions.difference(to_remove)
-        # if len(instructions) == s:
+        # if len(instructions) != s:
         #     changed = True
+
+    print(instructions)
     #print(instructions)
     #for i in instructions:
      #   print(i)
 
-
-    def evaluate(node, seen):
-        seen.add(node)
+    def evaluate(node, seen, depth):
         ans = set()
         for instr in instructions:
             if instr[1] != node:
                 continue
+            print("INS2: ", instr)
             if instr in seen:
                 continue
-            seen.add(instr)
-            print("INS: ", instr)
             t = instr[0]
             if t == "a":
+                #print("AT ", node, depth)
                 ans.add(instr[2])
             elif t == "f":
-                e = evaluate(instr[2], seen)
+                e = evaluate(instr[2], seen.union({instr}), depth+1)
                 if e == None:
                     continue
                 ans.add(e + instr[3])
             elif t == "b":
-                e1 = evaluate(instr[2], seen)
-                e2 = evaluate(instr[3], seen)
+                e1 = evaluate(instr[2], seen.union({instr}), depth+1)
+                e2 = evaluate(instr[3], seen.union({instr}), depth+1)
                 if e1 == None or e2 == None:
                     continue
                 ans.add((e1+e2)/2)
+            elif t == "d":
+                #print("INSD", instr)
+                e1 = evaluate(instr[2], seen.union({instr}), depth+1)
+                e2 = evaluate(instr[3], seen.union({instr}), depth+1)
+                if e1 == None or e2 == None:
+                    continue
+                ans.add(e1-e2+e1)
+        if depth == 0:
+            print(ans)
         for a in ans:
             if a != None:
                 return a
-        print("end", node, ans, len(seen))
+        #print("end", node, ans, len(seen))
         return None
 # FRJKTS is -112,-25 from X
 # FRJKTS is -100,-10 from JCKFKF
@@ -112,7 +128,7 @@ def solve(data):
 #
 # TODO: PHJK is between BRBRD and GDSCRW... something about betwenn... a between b and c aslo says something about b and c
 
-    print(evaluate("VSQQS", set()))
+    print(evaluate("b", set(), 0))
     # all_instructions = set()
     # for src, instruction_set in instructions.items():
     #     for instruction in instruction_set:
