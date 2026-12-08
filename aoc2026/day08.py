@@ -15,7 +15,7 @@ def solve(data):
         # The offset from the start of the nth step that the ith character is at
         offset = k-n*(n-1)//2
         # The index in a previous step that the ith character was copied from.
-        #This is correct because the nth step copies the letters from index n-1 to index 2n-1 (inclusive, exclusive),
+        # This is correct because the nth step copies the letters from index n-1 to index 2n-1 (inclusive, exclusive),
         # as stated in the problem description. This means that the last character in this slice is at index 2n-2,
         # and since it copies them in reverse we move left by 'offset' to get the index of the character that
         # the ith character was copied from
