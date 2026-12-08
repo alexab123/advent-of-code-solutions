@@ -10,11 +10,11 @@ file_template = """def solve(data):
 
 if __name__ == "__main__":
     from pathlib import Path
-    from time import time
+    from time import perf_counter
     data = (Path(__file__).parent/"inputs"/"day{day}.txt").read_text().strip()
-    start = time()
+    start = perf_counter()
     part1, part2 = solve(data)
-    print(f"Part 1: {{part1}}\\nPart 2: {{part2}}\\nTime Taken: {{(time() - start)*1000:.2f}} ms")"""
+    print(f"Part 1: {{part1}}\\nPart 2: {{part2}}\\nTime Taken: {{(perf_counter() - start)*1000:.2f}} ms")"""
 
 files_created = 0
 

@@ -1,7 +1,7 @@
 import importlib
 from os import sep
 from pathlib import Path
-from time import time
+from time import perf_counter
 
 total_time = 0
 total_days = 0
@@ -17,9 +17,9 @@ for day in (map(str, range(1, days + 1))):
     try:
         module = importlib.import_module(f"aoc{year}.day{day}")
         data = (Path(f"aoc{year}{sep}inputs{sep}day{day}.txt").read_text().strip())
-        start = time()
+        start = perf_counter()
         part1, part2 = module.solve(data)
-        end = time()
+        end = perf_counter()
         total_time += end - start
         print(
             f"Day {day:02}: "
