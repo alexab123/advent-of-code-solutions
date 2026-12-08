@@ -10,6 +10,7 @@ dependencies = [
   "numpy>=2.3.5",
   "scipy>=1.16.3",
   "sympy>=1.14.0",
+  "z3-solver>=5.5.0.0",
 ]
 
 [tool.pyright]
