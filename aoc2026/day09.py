@@ -21,6 +21,12 @@ def solve(data):
                     lines[r][c] = "."
         for l in lines:
             print("".join(l))
+    microseconds = {"|":2, "-":3, "F":5, "7":7, "L":11, "J":13}
+    def print_time(traces):
+        a = 0
+        for (r,c),trace in traces.items():
+            a += microseconds[trace] * (1 + r + 1000*c)
+        return a
 
     def get_adjs(trace, pos):
         r,c = pos
@@ -43,6 +49,7 @@ def solve(data):
             case "-":
                 yield (r,c+1)
                 yield (r,c-1)
+
     def possibilities(d):
         if d == (1,0):
             yield "F"
@@ -82,6 +89,8 @@ def solve(data):
                 obstructions.add((r,c))
             else:
                 traces[(r,c)] = e
+    target_size = len(traces)+len(damaged_traces)
+
     changed = True
     while changed:
         changed = False
@@ -116,61 +125,69 @@ def solve(data):
                 traces[(r, c)] = trace
                 damaged_traces.remove((r, c))
 
-
-
-    microseconds = {"|":2, "-":3, "F":5, "7":7, "L":11, "J":13}
+    vis(traces, (0,0))
+    print()
     for (r,c),trace in traces.items():
         part1 += microseconds[trace] * (1 + r + 1000*c)
-    def dfs(curr, traces, seen):
+    def dfs(curr, traces, seen, damaged_traces):
+        # if len(traces) == target_size:
+        #     vis(traces, curr)
+        #     print()
         seen.add(curr)
         r,c = curr
         trace = traces[curr]
         ans = [traces]
         if len(traces) % 100 == 0:
             print(len(traces))
-        # if curr == (2,3) and len(seen) == 6:
-        #     print(curr, traces[curr], "seen:", len(seen))
-        #     vis(traces, curr)
+
+        # vis(traces, curr)
+        # print()
         for dr, dc in (1,0), (-1,0), (0,1), (0,-1):
             adj = (r+dr,c+dc)
 
             # if we go into somethiing but it doesnt go into us OR if we dont go into something and it goes into us
             #
             # if something doesnt go into us but we go into it
-            if adj in traces and (r,c) not in get_adjs(traces[adj], adj) and adj in get_adjs(trace, curr):# if we dont go into an adj but the adj goes go into us then its invalid path
-                # if curr == (2,3) and len(seen) == 6:
-                #     print(adj)
-                #     print(*get_adjs(traces[adj], adj), traces[adj])
-                #     print("RET")
-                #     print()
-
-                return {}
+            # if adj in traces and (r,c) not in get_adjs(traces[adj], adj) and adj in get_adjs(trace, curr):# if we dont go into an adj but the adj goes go into us then its invalid path
+            #     # if curr == (2,3) and len(seen) == 6:
+            #     #     print(adj)
+            #     #     print(*get_adjs(traces[adj], adj), traces[adj])
+            #     #     print("RET")
+            #     #     print()
+            #     return {}
             if adj in traces and (r,c) in get_adjs(traces[adj], adj) and adj not in get_adjs(trace, curr):# if we dont go into an adj but the adj goes go into us then its invalid path
                 # if curr == (2,3) and len(seen) == 6:
                 #     print(adj)
                 #     print(*get_adjs(traces[adj], adj), traces[adj])
                 #     print("RET")
                 #     print()
-
                 return {}
-
+        co = False
         for adj in get_adjs(trace, curr):
 
             if adj in seen: # only check one adj, the one we havent seen
+
+                co = True
                 continue
+            # if co:
+            #     print("ASD", trace, curr, adj, *get_adjs(trace, curr))
+            #     print(list(adj in seen for adj in get_adjs(trace, curr)))
 
-
-            if adj in damaged_traces: # If the one next to us is a damaged trace, try placing everything there that connects to us
+            if adj in traces:
+              if (r,c) in get_adjs(traces[adj], adj): # If the one next to us is a trace and it connects to us, then go to it
+                  ans.append(dfs(adj, traces, seen.copy(), damaged_traces))
+              else:
+                  return traces
+            elif adj in damaged_traces: # If the one next to us is a damaged trace, try placing everything there that connects to us
                 for possibility in possibilities((r-adj[0], c-adj[1])):
                     new_traces = traces.copy()
                     new_traces[adj] = possibility
-                    ans.append(dfs(adj, new_traces, seen.copy()))
-            elif adj in traces:
-                if (r,c) in get_adjs(traces[adj], adj): # If the one next to us is a trace and it connects to us, then go to it
+                    new_damaged_traces = damaged_traces.copy()
+                    new_damaged_traces.remove(adj)
+                    ans.append(dfs(adj, new_traces, seen.copy(), new_damaged_traces))
 
-                    ans.append(dfs(adj, traces, seen.copy()))
-                else: # if it doesn't connect to us then this path is invalid
-                    return {}
+
+
         # if len(traces) == 34 and traces[(2,1)] == "J":
         #     print("MAX")
         #     vis(traces, curr)
@@ -178,6 +195,18 @@ def solve(data):
         #     print()
         m = 0
         ma = {}
+        c = 0
+                # print(a)
+                # print(len(a))
+                # print("MAX")
+                # vis(a, (0,0))
+                # print()
+        for a in ans:
+            if len(a) == target_size and False:
+                if print_time(a) == 668991:
+                    vis(a, curr)
+                    print()
+
         return max(ans,key=len)
 
     def validate(s, traces):
@@ -197,17 +226,17 @@ def solve(data):
         return len(seen) == len(traces)
 
    # print(len(traces))
-    traces = (dfs((0,0), traces, set()))
+    traces = (dfs((0,0), traces, set(), damaged_traces))
     print(len(traces))
-    #vis(traces)
-    for (r,c),trace in traces.items():
-        part2 += microseconds[trace] * (1 + r + 1000*c)
+
+    part1 = print_time(traces)
     # F-7#F7
     # L7|FJ|
     # FJLJFJ
     # L7F7L7
     # FJ|L7|
     # L-J#LJ
+    # 7948364570 too low
     return part1, part2
 
 if __name__ == "__main__":
