@@ -168,7 +168,7 @@ def solve(data):
             elif adj in traces:
                 if (r,c) in get_adjs(traces[adj], adj): # If the one next to us is a trace and it connects to us, then go to it
 
-                    ans.append(dfs(adj, traces.copy(), seen.copy()))
+                    ans.append(dfs(adj, traces, seen.copy()))
                 else: # if it doesn't connect to us then this path is invalid
                     return {}
         # if len(traces) == 34 and traces[(2,1)] == "J":
