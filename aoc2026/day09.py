@@ -1,7 +1,9 @@
+import sys
+sys.setrecursionlimit(10000)
 def solve(data):
+
     part1 = part2 = 0
     lines = [list(line) for line in data.splitlines()]
-    print(lines)
     damaged_traces = set()
     traces = {}
     obstructions = set()
@@ -19,6 +21,7 @@ def solve(data):
                     lines[r][c] = "."
         for l in lines:
             print("".join(l))
+
     def get_adjs(trace, pos):
         r,c = pos
         match trace:
@@ -123,10 +126,11 @@ def solve(data):
         r,c = curr
         trace = traces[curr]
         ans = [traces]
-
-        if curr == (2,3) and len(seen) == 6:
-            print(curr, traces[curr], "seen:", len(seen))
-            vis(traces, curr)
+        if len(traces) % 100 == 0:
+            print(len(traces))
+        # if curr == (2,3) and len(seen) == 6:
+        #     print(curr, traces[curr], "seen:", len(seen))
+        #     vis(traces, curr)
         for dr, dc in (1,0), (-1,0), (0,1), (0,-1):
             adj = (r+dr,c+dc)
 
@@ -134,11 +138,19 @@ def solve(data):
             #
             # if something doesnt go into us but we go into it
             if adj in traces and (r,c) not in get_adjs(traces[adj], adj) and adj in get_adjs(trace, curr):# if we dont go into an adj but the adj goes go into us then its invalid path
-                if curr == (2,3) and len(seen) == 6:
-                    print(adj)
-                    print(*get_adjs(traces[adj], adj), traces[adj])
-                    print("RET")
-                    print()
+                # if curr == (2,3) and len(seen) == 6:
+                #     print(adj)
+                #     print(*get_adjs(traces[adj], adj), traces[adj])
+                #     print("RET")
+                #     print()
+
+                return {}
+            if adj in traces and (r,c) in get_adjs(traces[adj], adj) and adj not in get_adjs(trace, curr):# if we dont go into an adj but the adj goes go into us then its invalid path
+                # if curr == (2,3) and len(seen) == 6:
+                #     print(adj)
+                #     print(*get_adjs(traces[adj], adj), traces[adj])
+                #     print("RET")
+                #     print()
 
                 return {}
 
@@ -189,7 +201,6 @@ def solve(data):
         return len(seen) == len(traces)
 
    # print(len(traces))
-
     traces = (dfs((0,0), traces, set()))
     print(len(traces))
     #vis(traces)
