@@ -105,7 +105,7 @@ def solve(data):
                 changed = True
                 traces[(r, c)] = trace
                 damaged_traces.remove((r, c))
-            elif  (len(trace_adjs) == 1 and len(damaged_trace_adjs) == 1):
+            elif (len(trace_adjs) == 1 and len(damaged_trace_adjs) == 1):
                 trace = get_trace(*trace_adjs, *damaged_trace_adjs)
                 changed = True
                 traces[(r, c)] = trace
@@ -178,11 +178,7 @@ def solve(data):
         #     print()
         m = 0
         ma = {}
-        for a in ans:
-            if validate((0,0), a) and len(a) > m:
-                m = len(a)
-                ma = a
-        return ma
+        return max(ans,key=len)
 
     def validate(s, traces):
         q = [s]
