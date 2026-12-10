@@ -1,5 +1,6 @@
 def solve(data):
     from math import prod
+    from heapq import heappush, heappop
     regions = data.split("\n\n")
     regions = [region.split("\n") for region in regions]
     def vis(robots, paths, shelters, crystals, region):
@@ -37,8 +38,7 @@ def solve(data):
                     crystals.add((r,c))
         return robots, paths, shelters, crystals
 
-    def solve_region(region):
-        robots, paths, shelters, _ = parse_region(region)
+    def total_distance(robots, paths, shelters):
         total = 0
         for start in robots:
             q = [(start, 0)]
@@ -72,28 +72,32 @@ def solve(data):
         return tuple(adjs)
 
     # distance to end can be just the part1 solve function
-    def solve_region_broadcast(region): # states are tuples of robot positions, edges are directions that move all robots at once. dijkstras to get to the shelter
-        robots, paths, shelters, crystals = parse_region(region)
+    def total_distance_broadcast(robots, paths, shelters): # states are tuples of robot positions, edges are directions that move all robots at once. dijkstras to get to the shelter
         start = tuple(robots)
-        q = [(start, 0, [])]
-        seen = {start: ""}
+        seen = {start}
+        g_score = {start: 0}
+        f_score = {start: total_distance(start, paths, shelters)}
+        q = [(f_score[start], start)]
         while q:
-            robots, depth, path = q.pop(0)
-            if depth % 10 == 0:
-                print(depth)
+            _, robots = heappop(q)
             if all(robot in shelters for robot in robots):
-                print(depth)
-                return depth
-
+                print(g_score[robots])
+                return g_score[robots]
+            seen.add(robots)
             for adj, dir in get_adjs_broadcast(robots, paths, shelters):
-                if adj in seen:
-                    continue
-                seen[adj] = "".join(path + [dir])
-                q.append(((adj, depth + 1, path.copy() + [dir])))
+                tentative_g = g_score[robots] + 1
+                if tentative_g < g_score.get(adj, float('inf')):
+                    g_score[adj] = tentative_g
+                    f_score[adj] = tentative_g + total_distance(adj, paths, shelters)
+                    heappush(q, (f_score[adj], adj))
         return 0
-    part1 = prod(solve_region(region) for region in regions)
-    part2 = prod(solve_region_broadcast(region) for region in regions)
+    part1 = part2 = 1
+    for region in regions:
+        robots, paths, shelters, crystals = parse_region(region)
+        part1 *= total_distance(robots, paths, shelters)
+        part2 *= total_distance_broadcast(robots, paths, shelters)
     return part1, part2
+    # too high 3569087457
     # 32 *
 
 if __name__ == "__main__":
