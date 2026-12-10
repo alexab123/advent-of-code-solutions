@@ -104,13 +104,31 @@ def solve(data):
         if len(trace_adjs) == 2:
             trace = get_trace(*trace_adjs)
             return trace
-        elif (len(trace_adjs) == 1 and len(damaged_trace_adjs) == 1):
+        elif (len(trace_adjs) + len(damaged_trace_adjs)) == 2:
             trace = get_trace(*trace_adjs, *damaged_trace_adjs)
             return trace
-        elif len(damaged_trace_adjs) == 2 and len(trace_adjs) == 0:
-            trace = get_trace(*damaged_trace_adjs)
+        return None
+
+    def deduce_damaged_part2(pos, traces, damaged_traces): #returns the possibilities
+        damaged_trace_adjs = set()
+        trace_adjs = set()
+        r,c = pos
+        for dr, dc in (1,0), (-1,0), (0,1), (0,-1):
+            ar = r+dr
+            ac = c+dc
+            if (ar, ac) in damaged_traces:
+                damaged_trace_adjs.add((dr, dc))
+            elif (ar, ac) in traces:
+                if (r,c) in get_adjs(traces[(ar,ac)],(ar,ac)):
+                    trace_adjs.add((dr, dc))
+        if len(trace_adjs) == 2:
+            trace = get_trace(*trace_adjs)
+            yield trace
+        elif (len(trace_adjs) + len(damaged_trace_adjs)) == 2:
+            trace = get_trace(*trace_adjs, *damaged_trace_adjs)
             return trace
         return None
+
 
     def has_small_cycle(traces, start, target_size):
         q = [(start, None)]
@@ -303,9 +321,18 @@ def solve(data):
     # for each spot, for each item try placing something, then deduce its neighbours, if we get a cycle we cant place that. if 2 of the 3 possibilities create cycles then place the third
     #
     def can_place_here(trace, pos, traces, damaged_traces, target_size): # checks if it would create a cycle
-        if not can_place_here_edge(trace, pos, traces, damaged_traces):
-            #print("cant place on edge")
-            return False
+        # if not can_place_here_edge(trace, pos, traces, damaged_traces):
+        #     #print("cant place on edge")
+        #     return False
+
+        for adj in get_adjs(trace, pos):
+            if adj in traces:
+                found = False
+                for sel in get_adjs(traces[adj], adj):
+                    if sel == pos:
+                        found = True
+                if not found:
+                    return False
         traces = traces.copy()
         damaged_traces = damaged_traces.copy()
         traces[pos] = trace
@@ -315,6 +342,7 @@ def solve(data):
         traces, damaged_traces = deduce(traces, damaged_traces)
         #vis(traces, pos)
         cycle = has_small_cycle(traces, pos, target_size)
+
         if cycle and len(traces) != target_size:
             return False # cant place here bc it makes a small cycle
         return not cycle
@@ -337,20 +365,36 @@ def solve(data):
             else:
                 return False
         return True
-    def deduce_part2(traces, damaged_traces):
-        while len(traces) != target_size:
 
-            print(len(traces))
+    def deduce_part2(traces, damaged_traces):
+        total = 0
+        p = 0
+        while len(traces) != target_size:
+            if len(traces) == p:
+                vis(traces, (-1,0))
+                break
+            p = len(traces)
+            print(len(traces), len(damaged_traces),target_size, total)
+            #vis(traces, (-1,9))
+            total += 1
             found = False
             traces, damaged_traces = deduce(traces, damaged_traces)
+
             #vis(traces, (0,0))
-            t = traces.copy()
-            for t in t:
-                r,c = t
-                for adj in get_adjs(traces[t], t):
-                    if adj not in damaged_traces:
+            temp = traces.copy()
+
+            for adj in damaged_traces.copy():
+                for dr, dc in (1,0), (-1,0), (0,1), (0,-1):
+                    t = (adj[0] + dr, adj[1] + dc)
+                    if t not in temp:
                         continue
+                    if adj not in get_adjs(traces[t], t):
+                        continue
+                    r,c = t
+
                     p1,p2,p3 = possibilities((r-adj[0], c-adj[1]))
+                    # if adj == (3,4):
+                    #     print("asd", p1,p2,p3, t, traces[t], adj)
                     placings = [(p, can_place_here(p, adj, traces, damaged_traces, target_size)) for p in (p1,p2,p3)]
                     count = 0
                     for l in placings:
@@ -373,14 +417,20 @@ def solve(data):
 
         return traces, damaged_traces
 
-    print()
+    #print()
     #vis(traces, (-1,0))
     #traces, damaged_traces = deduce(traces, damaged_traces)
     #vis(traces, (-1,0))
     traces, damaged_traces = deduce(traces, damaged_traces)
     part1 = print_time(traces)
+    #vis(traces, (3,4))
     traces, damaged_traces = deduce_part2(traces, damaged_traces)
+    #print("ADS")
+    #print(can_place_here("L", (3,4), traces, damaged_traces, target_size))
+    #print("asdlkj")
 
+    #print(can_place_here("-", (3,4), traces, damaged_traces, target_size))
+    #print(can_place_here("-", (3,4), traces, damaged_traces, target_size))
     part2 = print_time(traces)
     #vis(traces, (-1,0))
     #print(has_small_cycle(traces, (0,0), target_size))
@@ -394,6 +444,7 @@ def solve(data):
     # 7948364570 too low
     # 7948414618 too low
     # 8430311470 too low
+    # # 8651487363
     return part1, part2
 
 if __name__ == "__main__":
