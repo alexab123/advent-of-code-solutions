@@ -1,6 +1,7 @@
 def solve(data):
     from math import prod
     from heapq import heappush, heappop
+    from collections import deque
     regions = data.split("\n\n")
     regions = [region.split("\n") for region in regions]
     def vis(robots, paths, shelters, crystals, region):
@@ -38,13 +39,29 @@ def solve(data):
                     crystals.add((r,c))
         return robots, paths, shelters, crystals
 
+    def get_dist_to_shelter(pos, paths, shelters):
+        q = deque([(pos, 0)])
+        seen = set(pos)
+        while q:
+            curr, depth = q.popleft()
+            if curr in shelters:
+                return depth
+            r,c = curr
+            for dr, dc in (1,0), (-1,0), (0,1), (0,-1):
+                adj = (r+dr, c+dc)
+                if adj in seen:
+                    continue
+                if adj in paths or adj in shelters:
+                    q.append((adj, depth+1))
+                    seen.add(adj)
+        return -1
     def total_distance(robots, paths, shelters):
         total = 0
         for start in robots:
-            q = [(start, 0)]
+            q = deque([(start, 0)])
             seen = {start}
             while q:
-                curr, depth = q.pop(0)
+                curr, depth = q.popleft()
                 r,c = curr
                 if curr in shelters:
                     total += depth
@@ -71,25 +88,34 @@ def solve(data):
             adjs.append((tuple(adj), dirs[(dr,dc)]))
         return tuple(adjs)
 
-    # distance to end can be just the part1 solve function
+    def h(robots, dists):
+        return sum(dists[robot] for robot in robots) / len(robots)
+
     def total_distance_broadcast(robots, paths, shelters): # states are tuples of robot positions, edges are directions that move all robots at once. dijkstras to get to the shelter
+        dists = {}
+        for path in paths:
+            dists[path] = get_dist_to_shelter(path, paths, shelters)
+        for path in shelters:
+            dists[path] = get_dist_to_shelter(path, paths, shelters)
+
         start = tuple(robots)
-        seen = {start}
+        seen = {start: ""}
         g_score = {start: 0}
-        f_score = {start: total_distance(start, paths, shelters)}
-        q = [(f_score[start], start)]
+        f_score = {start: h(robots, dists)}
+        q = [(f_score[start], start, [])]
+
         while q:
-            _, robots = heappop(q)
+            _, robots, path = heappop(q)
+            seen[robots] = "".join(path)
             if all(robot in shelters for robot in robots):
                 print(g_score[robots])
                 return g_score[robots]
-            seen.add(robots)
             for adj, dir in get_adjs_broadcast(robots, paths, shelters):
                 tentative_g = g_score[robots] + 1
                 if tentative_g < g_score.get(adj, float('inf')):
                     g_score[adj] = tentative_g
-                    f_score[adj] = tentative_g + total_distance(adj, paths, shelters)
-                    heappush(q, (f_score[adj], adj))
+                    f_score[adj] = tentative_g + h(robots, dists)
+                    heappush(q, (f_score[adj], adj, path.copy() + [dir]))
         return 0
     part1 = part2 = 1
     for region in regions:
