@@ -103,3 +103,4 @@ if __name__ == "__main__":
     start = perf_counter()
     part1, part2 = solve(data)
     print(f"Part 1: {part1}\nPart 2: {part2}\nTime Taken: {(perf_counter() - start)*1000:.2f} ms")
+# use a star with part 1 as heuristic (i think its admissible)
