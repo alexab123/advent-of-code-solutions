@@ -35,6 +35,7 @@ def solve(data):
                     paths.add((r,c))
                 elif e == "S":
                     shelters.add((r,c))
+                    paths.add((r,c))
                 elif e == "#":
                     crystals.add((r,c))
         return robots, paths, shelters, crystals
@@ -70,22 +71,22 @@ def solve(data):
                     adj = (r+dr, c+dc)
                     if adj in seen:
                         continue
-                    if adj in paths or adj in shelters:
+                    if adj in paths:
                         q.append((adj, depth+1))
                         seen.add(adj)
         return total
     dirs = {(1,0):"D", (-1,0):"U", (0,1):"R", (0,-1):"L"}
-    def get_adjs_broadcast(robots, paths, shelters):
+    def get_adjs_broadcast(robots, paths):
         adjs = []
         for dr, dc in (1,0), (-1,0), (0,1), (0,-1):
             adj = []
             for r,c in robots:
                 a = (r+dr, c+dc)
-                if a not in paths and a not in shelters: # if this robot cant move in this direction then dont move it
+                if a not in paths: # if this robot cant move in this direction then dont move it
                     adj.append((r,c))
                 else: # if it can move then move it
                     adj.append(a)
-            adjs.append((tuple(adj), dirs[(dr,dc)]))
+            adjs.append((tuple(adj)))
         return tuple(adjs)
 
     def h(robots, dists):
@@ -95,36 +96,35 @@ def solve(data):
         dists = {}
         for path in paths:
             dists[path] = get_dist_to_shelter(path, paths, shelters)
-        for path in shelters:
-            dists[path] = get_dist_to_shelter(path, paths, shelters)
 
         start = tuple(robots)
         seen = {start: ""}
         g_score = {start: 0}
         f_score = {start: h(robots, dists)}
-        q = [(f_score[start], start, [])]
-
+        q = [(f_score[start], 0, start, [])]
+        i = 1
         while q:
-            _, robots, path = heappop(q)
+            _, _, robots, path = heappop(q)
             seen[robots] = "".join(path)
+            i += 1
             if all(robot in shelters for robot in robots):
                 print(g_score[robots])
                 return g_score[robots]
-            for adj, dir in get_adjs_broadcast(robots, paths, shelters):
+            for adj in get_adjs_broadcast(robots, paths):
                 tentative_g = g_score[robots] + 1
                 if tentative_g < g_score.get(adj, float('inf')):
                     g_score[adj] = tentative_g
                     f_score[adj] = tentative_g + h(robots, dists)
-                    heappush(q, (f_score[adj], adj, path.copy() + [dir]))
+                    heappush(q, (f_score[adj], i, adj, path.copy()))
         return 0
     part1 = part2 = 1
     for region in regions:
-        robots, paths, shelters, crystals = parse_region(region)
+        robots, paths, shelters, _ = parse_region(region)
         part1 *= total_distance(robots, paths, shelters)
         part2 *= total_distance_broadcast(robots, paths, shelters)
     return part1, part2
     # too high 3569087457
-    # 32 *
+    # 32 * _ * 33 * 62 * 460
 
 if __name__ == "__main__":
     from pathlib import Path
