@@ -12,26 +12,24 @@ def solve(data):
             for c in range(len(region[0])):
                 e = region[r][c]
                 if e == "@":
-                    robots.add((r,c))
-                    paths.add((r,c))
+                    robots.add((r+1j*c))
+                    paths.add((r+1j*c))
                 elif e == ".":
-                    paths.add((r,c))
+                    paths.add((r+1j*c))
                 elif e == "S":
-                    shelters.add((r,c))
-                    paths.add((r,c))
-
+                    shelters.add((r+1j*c))
+                    paths.add((r+1j*c))
         return robots, paths, shelters
 
     def get_dist_to_shelter(pos, paths, shelters):
         q = deque([(pos, 0)])
-        seen = set(pos)
+        seen = {pos}
         while q:
             curr, depth = q.popleft()
             if curr in shelters:
                 return depth
-            r,c = curr
-            for dr, dc in (1,0), (-1,0), (0,1), (0,-1):
-                adj = (r+dr, c+dc)
+            for d in 1,-1,1j,-1j:
+                adj = curr + d
                 if adj in seen:
                     continue
                 if adj in paths or adj in shelters:
@@ -40,17 +38,17 @@ def solve(data):
         return -1
 
     def get_adjs_broadcast(robots, paths):
-        adjs = []
-        for dr, dc in (1,0), (-1,0), (0,1), (0,-1):
-            adj = []
-            for r,c in robots:
-                a = (r+dr, c+dc)
-                if a not in paths:
-                    adj.append((r,c))
+        all_adjs = []
+        for d in 1,-1,1j,-1j:
+            adjs = []
+            for robot in robots:
+                adj = robot + d
+                if adj not in paths:
+                    adjs.append(robot)
                 else:
-                    adj.append(a)
-            adjs.append((tuple(adj)))
-        return tuple(adjs)
+                    adjs.append(adj)
+            all_adjs.append((tuple(adjs)))
+        return tuple(all_adjs)
 
     def h(robots, dists):
         return max(dists[robot] for robot in robots)
@@ -63,20 +61,20 @@ def solve(data):
         seen = {start}
         g_score = {start: 0}
         f_score = {start: h(robots, dists)}
-        q = [(f_score[start], 0, start)]
+        q = [(f_score[start], -g_score[start], 0, start)]
         i = 1
         while q:
-            _, _, robots = heappop(q)
+            _, _, _, robots = heappop(q)
             seen.add(robots)
-            i += 1
             if all(robot in shelters for robot in robots):
                 return g_score[robots]
             for adj in get_adjs_broadcast(robots, paths):
-                tentative_g = g_score[robots] + 1
-                if tentative_g < g_score.get(adj, float('inf')):
-                    g_score[adj] = tentative_g
-                    f_score[adj] = tentative_g + h(robots, dists)
-                    heappush(q, (f_score[adj], i, adj))
+                tentative_g_score = g_score[robots] + 1
+                if tentative_g_score < g_score.get(adj, float('inf')):
+                    g_score[adj] = tentative_g_score
+                    f_score[adj] = tentative_g_score + h(robots, dists)
+                    heappush(q, (f_score[adj], -g_score[adj], i,  adj))
+                    i += 1
         return 0
 
     part1 = part2 = 1
