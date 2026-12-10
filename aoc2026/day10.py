@@ -64,8 +64,6 @@ def solve(data):
             adj = []
             for r,c in robots:
                 a = (r+dr, c+dc)
-                if dc == -1 and (r,c) == (1,14):
-                    print(a in paths)
                 if a not in paths and a not in shelters: # if this robot cant move in this direction then dont move it
                     adj.append((r,c))
                 else: # if it can move then move it
@@ -79,20 +77,15 @@ def solve(data):
         start = tuple(robots)
         q = [(start, 0, [])]
         seen = {start: ""}
-        c = 0
         while q:
-            #print(len(q))
             robots, depth, path = q.pop(0)
-            # if "".join(path) == "RRRRDLLL":
-            #     print("".join(path), c)
-            #     print(depth)
-            #     vis(robots, paths, shelters, crystals, region)
+            if depth % 10 == 0:
+                print(depth)
             if all(robot in shelters for robot in robots):
+                print(depth)
                 return depth
 
             for adj, dir in get_adjs_broadcast(robots, paths, shelters):
-
-
                 if adj in seen:
                     continue
                 seen[adj] = "".join(path + [dir])
@@ -101,6 +94,7 @@ def solve(data):
     part1 = prod(solve_region(region) for region in regions)
     part2 = prod(solve_region_broadcast(region) for region in regions)
     return part1, part2
+    # 32 *
 
 if __name__ == "__main__":
     from pathlib import Path
