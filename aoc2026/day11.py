@@ -23,9 +23,11 @@ def solve(data):
     global part2
     part2 = 0
     seen = set()
-    def dfs(acc, lines):
+    from functools import cache, lru_cache
+    @lru_cache
+    def dfs(acc, index):
         global part2
-        if len(lines) == 0:
+        if index == -1:
             if acc in seen:
                 return
             if part2 % 10000 == 0:
@@ -33,7 +35,7 @@ def solve(data):
             part2 += 1
             seen.add(acc)
             return
-        line = lines[0]
+        line = lines[index]
         after_acc = acc
         before_acc = acc # before applying this operation (which is after we apply the operation in this dfs since we are traversing lines in reverse)
         if line[1] == "+":
@@ -41,15 +43,15 @@ def solve(data):
         else:
             before_acc = int(line[0]) - before_acc
         if len(line) == 3:
-            dfs(before_acc, lines[1:])
+            dfs(before_acc, index-1)
         else:
             cond = (line[-2], int(line[-1]))
             if not condition_satisfied(after_acc, cond):
-                dfs(after_acc, lines[1:])
+                dfs(after_acc, index-1)
                 if condition_satisfied(before_acc, cond):
-                    dfs(before_acc, lines[1:])
+                    dfs(before_acc, index-1)
             else:
-                dfs(before_acc, lines[1:])
+                dfs(before_acc, index-1)
         return
 
         # acc = acc + 1 if acc < 1000
@@ -74,7 +76,7 @@ def solve(data):
         line = line[6:].split(" ")
         lines[i] = line
     #part2 = len(dfs(target, lines[::-1]))
-    dfs(target, tuple(map(tuple, lines[::-1])))
+    dfs(target, len(lines)-1)
     # 10 -> false -> 10 . Since 10 does not satisfy, the only number we couldve come from was 10
     # 1010 -> true -> 1011 . Since 1011 does satisfy, we could only come from 1010
     # 1000 -> false -> 1000
