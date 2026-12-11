@@ -81,6 +81,19 @@ def solve(data):
     # 1010 -> true -> 1011 . Since 1011 does satisfy, we could only come from 1010
     # 1000 -> false -> 1000
     #
+    #
+    #
+    # acc = acc + 5 if acc < 1000
+    # 1000 -> false -> 1000 (false)
+    # 999 -> true -> 1004 (false) # since 1000 (after) does not satisfy, we need to check if 1000-1 does satisfy, if it does, then dfs it. In any case, dfs 1000 too
+    # 1004 -> true -> 1004 (false) # since 1000 (after) does not satisfy, we need to check if 1000-1 does satisfy, if it does, then dfs it. In any case, dfs 1000 too
+    # 10 -> true -> 11 (true) since 11 does satisfy, need to check if 11-1 also satisfies
+
+    # acc = acc - 5 if acc < 1000
+    # no way to get 2026 from this other than starting with 2026..., doesn't really help our dfs solution with seen tho
+    # if we can only decrease and the condition is a <, then applying it cannot flip the condition
+
+    # maybe group current nums by whether they satisfy or not... can use the fact that if one satisfies it then u know that everything below will satisfy too? good when using ranges, can just split the range at the boundary
 
     # 25 -> false -> 25 -> true -> 26
     # 26 -> false -> 26 -> false -> 26
