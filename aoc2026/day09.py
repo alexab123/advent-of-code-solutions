@@ -103,15 +103,11 @@ def solve(data):
                 if uf is not None:
                     for adj in get_adjs(pos, shape_to_dirs[trace]):
                         uf.union(pos, adj)
-
     deduce()
     part1 = print_time(traces)
-
-    # Part 2: Deduce using local connections and cycle prevention
     uf = build_disjoint_components()
     deduce(uf)
     part2 = print_time(traces)
-
     return part1, part2
 
 if __name__ == "__main__":
