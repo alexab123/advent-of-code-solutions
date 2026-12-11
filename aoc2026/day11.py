@@ -88,6 +88,7 @@ def solve(data):
     # + 1 if > 1000
     # + 1 if < 26
     # 26
+    # 259660000 too low pt2
     return part1, part2
 
 if __name__ == "__main__":
