@@ -76,7 +76,7 @@ def solve(data):
         line = line[6:].split(" ")
         lines[i] = line
     #part2 = len(dfs(target, lines[::-1]))
-    dfs(target, len(lines)-1)
+    #dfs(target, len(lines)-1)
     # 10 -> false -> 10 . Since 10 does not satisfy, the only number we couldve come from was 10
     # 1010 -> true -> 1011 . Since 1011 does satisfy, we could only come from 1010
     # 1000 -> false -> 1000
@@ -104,6 +104,28 @@ def solve(data):
     # 259660000 too low pt2
     #
     #
+    #
+    #
+    # 1000 -> false -> 1000 (false)
+    # 999 -> true -> 1004 (false) # since 1000 (after) does not satisfy, we need to check if 1000-1 does satisfy, if it does, then dfs it. In any case, dfs 1000 too
+    # 1004 -> true -> 1004 (false) # since 1000 (after) does not satisfy, we need to check if 1000-1 does satisfy, if it does, then dfs it. In any case, dfs 1000 too
+    # 10 -> true -> 11 (true) since 11 does satisfy, need to check if 11-1 also satisfies
+
+
+# 2380 -> true,2385 -> false,2385 -> 2026
+# 2381 -> true,2384 -> false,2384 -> 2025
+# 2384 -> false,2384 -> true,2385 -> 2026
+# 2385 -> false,2385 -> false,2385 -> 2026
+#
+# acc = 4765 - acc if acc < 2382
+# acc = 4769 - acc if acc < 2385
+# acc = acc + -359
+#
+# 2026 -> 2385 -> false, 2385 or 2384, both are not < 2382, so shift ends of the range by applying (4765-acc)
+# in input a lot of the time the condition variable*2 is one off of the variable to adjust acc by..
+    print(26512527*2)
+    # acc = acc - 5 if acc < 1000
+    print(seen)
     return part1, part2
 
 if __name__ == "__main__":
