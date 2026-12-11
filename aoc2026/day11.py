@@ -2,7 +2,6 @@ def solve(data):
     part1 = part2 = 0
     lines = data.splitlines()
     instructions = []
-    from functools import cache, lru_cache
     def p1(acc, lines):
         for line in lines:
             line = line[6:]
@@ -22,14 +21,14 @@ def solve(data):
             elif line[1] == "-":
                 acc = int(line[0]) - acc
         return acc
-
     def dfs(acc, lines):
         if len(lines) == 0:
+            print()
             return {acc}
         line = lines[0]
         ans = set()
         after_acc = acc
-        before_acc = acc
+        before_acc = acc # before applying this operation (which is after we apply the operation in this dfs since we are traversing lines in reverse)
         if line[1] == "+":
             before_acc -= int(line[2]) # minus since we are going in reverse
         else:
@@ -38,16 +37,13 @@ def solve(data):
             ans.update(dfs(before_acc, lines[1:]))
         else:
             cond = (line[-2], int(line[-1]))
-            after_satisfies = condition_satisfied(after_acc, cond)
-            before_satisfies = condition_satisfied(before_acc, cond)
-            if after_satisfies == False:
+            if not condition_satisfied(after_acc, cond):
                 ans.update(dfs(after_acc, lines[1:]))
-                if before_satisfies:
+                if condition_satisfied(before_acc, cond):
                     ans.update(dfs(before_acc, lines[1:]))
             else:
                 ans.update(dfs(before_acc, lines[1:]))
         return ans
-
 
         # acc = acc + 1 if acc < 1000
         # 1000 -> false -> 1000 (false)
@@ -71,7 +67,7 @@ def solve(data):
         line = line[6:].split(" ")
         lines[i] = line
     part2 = set()
-    part2 = len(dfs(target, tuple(map(tuple, lines[::-1]))))
+    part2 = len(dfs(target, lines[::-1]))
 
     # 10 -> false -> 10 . Since 10 does not satisfy, the only number we couldve come from was 10
     # 1010 -> true -> 1011 . Since 1011 does satisfy, we could only come from 1010
