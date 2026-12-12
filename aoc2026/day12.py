@@ -78,14 +78,13 @@ def solve(data):
         adj = (r+dr, c+dc)
         if adj in prev_dists:
             yield (adj, opposite, index), 1
-        size = len(prev_dists[(r,c)][direction])
-        for i in range(size):
-            for d in "lrtb":
-                if d == direction:
-                    continue
-                dist = prev_dists[(r,c)][direction][index][d][i]
-                if dist != None:
-                    yield ((r,c), d, i), dist
+        for adj_direction, d in prev_dists[(r,c)][direction][index].items():
+            for adj_index, adj_dist in d.items():
+                yield ((r,c), adj_direction, adj_index), adj_dist
+
+
+
+
 
     def get_expanded_index(curr, dir, index, size):
         r,c = curr
@@ -107,7 +106,8 @@ def solve(data):
         for r in range(len(recursive_layout)):
             for c in range(len(recursive_layout[0])):
                 prev_dists[(r,c)] = get_recursive_dists(recursive_layout[r][c], expansions_left-1)
-        size = len(prev_dists[(0,0)]["l"]) # Number of left openings at 0,0 room
+
+        size = expansions_left * len(recursive_layout) # Number of left openings at 0,0 room
         expanded_size = size * len(recursive_layout)
         edges = set()
         for r in range(len(recursive_layout)):
@@ -172,8 +172,8 @@ def solve(data):
         if isinstance(obj, defaultdict):
             return {k: to_dict(v) for k, v in obj.items()}
         return obj
-    print(to_dict(get_mundane_dists("9")["r"][0]))
-    #print(get_recursive_dists("T", 3)["l"][2]["r"][2])
+    #print(to_dict(get_mundane_dists("9")["r"][0]))
+    print(to_dict(get_recursive_dists("T", 1)))
     #print(mundane_adjs["t"]["l"][0]["b"][0]) # distance from 0th l to 0th r
     # will call this at the end to get the adjs for the final dijkstra call get_recursive_adjs("T", 8)
 
