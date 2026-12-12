@@ -31,7 +31,7 @@ def solve(data):
             if part2 % 10000 == 0:
                 pass
                 #print(part2)
-            part2 += 1
+            #part2 += 1
             seen.add(acc)
             return
         line = lines[index]
@@ -100,12 +100,12 @@ def solve(data):
             e = int(line[0]) - e + 1
         return (min(s,e), max(s,e))
 
-    #(10, 20), (< 20)
+    #(2380, 2381) ('>', 2380)
     def split_range_cond(r, cond): # returns a tuple where the first tuple is the part of the range that satisfies cond, the second part is the range that doenst
         boundary = int(cond[-1])
         dir = cond[0]
         s,e = r
-        if s < boundary < e: # ranges are (inclusive, exclusive)
+        if s <= boundary < e: # ranges are (inclusive, exclusive)
             if dir == "<":
                 return (s, boundary), (boundary, e)
             else:
@@ -119,18 +119,15 @@ def solve(data):
                 if s > boundary: # then it satisfies
                     return r, None
                 return None, r
-    print(split_range_cond((10,20), ("<", 20)))
+    print(split_range_cond((2380, 2381), ('>', 2380)))
     def can_combine_ranges(r1, r2):
-        s1, e1 = r1
-        s2, e2 = r2
-        if s1 < s2:
-            return s2 <= e1
-        else:
-            return s1 <= e2
-
+        if r2[0] < r1[0]:
+            r1,r2 = r2,r1
+        return r2[0] <= r1[1]
+    #return 0,0
     def combine_ranges(r1, r2):
-        s1, e1 = r1
-        s2, e2 = r2
+        s1,e1 = r1
+        s2,e2 = r2
         return (min(s1,s2), max(e1,e2))
 
         # acc = acc + 1 if acc < 1000
@@ -157,12 +154,31 @@ def solve(data):
     #part2 = len(dfs(target, lines[::-1]))
     #dfs(target, len(lines)-1)
     #dfs_range((2026,2027), len(lines)-1)
+    def combine_all(q):
+        q = sorted(q)
+        i = 0
+        while i < len(q)-1:
+            if can_combine_ranges(q[i], q[i+1]):
+                q.pop(0)
+                q[1] = combine_ranges(q[i], q[i+1])
+            else:
+                i += 1
+        return q
     total = set()
     q = [((target,target+1), len(lines)-1)]
     while q:
+        curr_layer = set()
         r, i = q.pop()
+        curr_layer.add((r,i))
+        if r[0] == r[1]:
+            continue
         if i == -1:
-            total.add(r)
+            s,e = r
+            part2 += e-s
+            if part2 % 1000000 == 0:
+                print(r, e-s)
+                print(part2)
+            #total.add(r)
             continue
         line = lines[i]
         if len(line) == 3:
@@ -170,28 +186,44 @@ def solve(data):
         else:
             cond = (line[-2], int(line[-1]))
             satisfied_after_r, not_satisfied_after_r = split_range_cond(r, cond)
-            print(satisfied_after_r, not_satisfied_after_r)
             if not_satisfied_after_r != None:
-                q.append((not_satisfied_after_r, i-1))
+                #q.append((not_satisfied_after_r, i-1))
                 satisfied_before = split_range_cond(apply_line_reverse(line, not_satisfied_after_r), cond)[0]
-                print("ASD", apply_line_reverse(line, not_satisfied_after_r))
-                print("AKJSD", split_range_cond(apply_line_reverse(line, not_satisfied_after_r), cond)[0], cond)
-                print(satisfied_before)
                 if satisfied_before != None:
-                    q.append((satisfied_before, i-1))
+                    #q.append((satisfied_before, i-1))
+
+                    r1, r2 = satisfied_before, not_satisfied_after_r
+                    #q.append((r1, i-1))
+                    if can_combine_ranges(r1,r2):
+                        q.append((combine_ranges(r1,r2), i-1))
+                    else:
+                        q.append((r1, i-1))
+                        q.append((r2, i-1))
+
+
+                else:
+                    q.append((not_satisfied_after_r, i-1))
+
             if satisfied_after_r != None:
                 satisfied_before = split_range_cond(apply_line_reverse(line, satisfied_after_r), cond)[0]
                 if satisfied_before != None:
+                    if (satisfied_before[0] == satisfied_before[1]):
+                        print("ASDH",satisfied_after_r)
+                        print(line, apply_line_reverse(line, satisfied_after_r))
+                        print(cond, split_range_cond(apply_line_reverse(line, satisfied_after_r), cond)[0])
+                        print(satisfied_before)
+                        print()
                     q.append((satisfied_before, i-1))
     print(total)
-    p2 = set()
-    for s,e in total:
-        for i in range(s,e):
-            p2.add(i)
-    print(p2)
-    part2 = len(p2)
-   # dfs(target, len(lines)-1)
-    print(seen)
+
+
+
+
+        #print(e-s)
+    #dfs(target, len(lines)-1)
+
+    #print(p2 == seen)
+
             # (0,5) - want everything that gives any number in (0,5)
 
             # (2,5) -> (2,5), this is the range from the after that doesnt satisfy, it is always included in the adjacents
@@ -235,9 +267,6 @@ def solve(data):
     # print(4769-2386)
     # print(4769-2385)
     # print(apply_line_reverse(lines[0], (10,20)))
-
-
-
     return part1, part2
     # 7 - (-1,10) if < 0
     # satisfied_after_r, not_satisfied_after_r = (-1,0), (0,10)
