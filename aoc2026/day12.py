@@ -62,8 +62,9 @@ def solve(data):
     #dirs = {(0,-1):"l", (0,1):"r", (-1,0):"t", (1,0):"b"}
     def get_recursive_adjs(curr, prev_dists):
         (r,c), dir = curr # for example (1,0), "l"
-        for adj_dir, dist in prev_dists[(r,c)][dir]: # adjs inside the same cell
-            yield ((r,c), adj_dir), dist
+        if (r,c) in prev_dists:
+            for adj_dir, dist in prev_dists[(r,c)][dir]: # adjs inside the same cell
+                yield ((r,c), adj_dir), dist
 
         # adjs in neighbouring cells
         dr,dc = dirs[dir]
@@ -87,15 +88,12 @@ def solve(data):
         if expansions_left == 0:
             return get_mundane_dists(room)
         recursive_layout = rooms[room][1]
+
         prev_dists = {}
+        names = {(len(recursive_layout)//2, 0):"l", (len(recursive_layout)//2, len(recursive_layout)-1):"r", (0, len(recursive_layout)//2):"t", (len(recursive_layout)-1, len(recursive_layout)//2):"b"}
         for r in range(len(recursive_layout)):
             for c in range(len(recursive_layout[0])):
                 prev_dists[(r,c)] = get_recursive_dists(recursive_layout[r][c], expansions_left-1)
-
-        size = expansions_left ** len(recursive_layout) * len(recursive_layout) # Number of left openings at 0,0 room
-        names = {(size//2, 0):"l", (size//2, size-1):"r", (0, size//2):"t", (size-1, size//2):"b"}
-        print(len(recursive_layout))
-        print(size, expansions_left)
 
         dists = defaultdict(set)
         for start, dir in names.items():
@@ -136,7 +134,7 @@ def solve(data):
             return {k: to_dict(v) for k, v in obj.items()}
         return obj
     #print(to_dict(get_mundane_dists("T")))
-    print(get_recursive_dists("T", 1))
+    print(get_recursive_dists("T",1))
     #print(mundane_adjs["t"]["l"][0]["b"][0]) # distance from 0th l to 0th r
     # will call this at the end to get the adjs for the final dijkstra call get_recursive_adjs("T", 8)
 
