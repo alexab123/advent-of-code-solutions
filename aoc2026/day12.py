@@ -106,6 +106,8 @@ def solve(data):
                 dists[names[start]].add((names[adj], d[(adj, adj_dir)]))
         return dists
 
+    print(get_recursive_dists("T",9))
+    return part1, part2
         # for r,c in prev_adjs: # Now we need to link up the adjs from each possibly recursive room here
         #     for dr, dc in (1,0), (-1,0), (0,1), (0,-1):
         #         neighbor = (r+dr, c+dc)
@@ -119,7 +121,7 @@ def solve(data):
 
         # here we should also use the dijkstras call we are going to use at the end of the whole problem once we call get_recursive_adjs("T", 8)...
         #prev_adjs = get_recursive_adjs(room)
-        adjs = {}
+        #adjs = {}
         #adjs["T"]["l"][8]["r"][5]) # distance from 9th l to 6th r (0-indexed)
 
         # should create it based on a previous adjs, which could also be recursive, the base case would just be passing the actual mundane adjs into this, which would all be of length 1
@@ -129,12 +131,7 @@ def solve(data):
 
 
 
-    def to_dict(obj):
-        if isinstance(obj, defaultdict):
-            return {k: to_dict(v) for k, v in obj.items()}
-        return obj
     #print(to_dict(get_mundane_dists("T")))
-    print(get_recursive_dists("T",1))
     #print(mundane_adjs["t"]["l"][0]["b"][0]) # distance from 0th l to 0th r
     # will call this at the end to get the adjs for the final dijkstra call get_recursive_adjs("T", 8)
 
@@ -145,7 +142,7 @@ def solve(data):
     # direction (left, right, top, bottom), then can align the first right with the first left of the room to the right, second with second...
     # just try linking them up, input might be nice and lots wont have a link? how would that work though?
     # veyr likely we are going to need dijkstra at some point, weighted edges... need to find shortest path from any start to any end... just calculate all dists and choose lowest
-    return part1, part2
+
 
 if __name__ == "__main__":
     from pathlib import Path
