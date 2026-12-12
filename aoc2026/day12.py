@@ -1,7 +1,10 @@
+from functools import lru_cache
+
+
 def solve(data):
     from collections import defaultdict
     from heapq import heappush, heappop
-    from functools import cache
+    from functools import lru_cache
     part1 = part2 = 0
     data = data.split("\n\n\n")
     data = [room.split("\n\n") for room in data]
@@ -16,7 +19,7 @@ def solve(data):
             if adj not in nodes:
                 continue
             yield adj, 1
-    @cache
+    @lru_cache
     def get_mundane_dists(room): # dists from edges to other edges
         nodes = set()
         left = right = top = bottom = (-1,-1)
@@ -106,6 +109,8 @@ def solve(data):
         size = len(prev_dists[(r,c)][direction])
         for i in range(size):
             for d in "lrtb":
+                if d == direction:
+                    continue
                 dist = prev_dists[(r,c)][direction][index][d][i]
                 if dist != None:
                     yield ((r,c), d, i), dist
@@ -121,8 +126,10 @@ def solve(data):
         else:
             return index + c*size
 
-    @cache
+    @lru_cache
     def get_recursive_dists(room, expansions_left): # gets the adjs from the edges of the recursive room to the other edges in this form adjs["l"][8]["r"][5] where that returns the distance
+
+        print(expansions_left, room)
         if expansions_left == 0:
             return get_mundane_dists(room)
         recursive_layout = rooms[room][1]
@@ -130,7 +137,6 @@ def solve(data):
         for r in range(len(recursive_layout)):
             for c in range(len(recursive_layout[0])):
                 prev_dists[(r,c)] = get_recursive_dists(recursive_layout[r][c], expansions_left-1)
-        print(prev_dists)
         size = len(prev_dists[(0,0)]["l"]) # Number of left openings at 0,0 room
         expanded_size = size * len(recursive_layout)
         edges = set()
@@ -141,7 +147,7 @@ def solve(data):
         for c in range(len(recursive_layout[0])):
             for i in range(size):
                 edges.add(((0,c), "t", i))
-                edges.add(((len(recursive_layout),c), "b", i))
+                edges.add(((len(recursive_layout)-1,c), "b", i))
 
         dists = {}
         for dir in "lrtb":
@@ -157,11 +163,13 @@ def solve(data):
             for edge in edges:
                 if edge == start:
                     continue
+                if edge not in d:
+                    continue
                 (ar, ac), adj_dir, adj_index = edge
                 expanded_index = get_expanded_index((r,c), dir, index, size)
                 adj_expanded_index = get_expanded_index((ar,ac), adj_dir, adj_index, size)
-                dists[dir][expanded_index][adj_dir][adj_expanded_index] = d[start][edge]
-
+                dists[dir][expanded_index][adj_dir][adj_expanded_index] = d[edge]
+        return dists
         # for r,c in prev_adjs: # Now we need to link up the adjs from each possibly recursive room here
         #     for dr, dc in (1,0), (-1,0), (0,1), (0,-1):
         #         neighbor = (r+dr, c+dc)
@@ -191,7 +199,7 @@ def solve(data):
     #     mundane_adjs[room] = get_mundane_dists(room)
     recursive_adjs = {}
     #print(get_mundane_dists("9"))
-    print(get_recursive_dists("T", 1))
+    print(get_recursive_dists("T", 8)["l"][2]["r"][2])
     #print(mundane_adjs["t"]["l"][0]["b"][0]) # distance from 0th l to 0th r
     # will call this at the end to get the adjs for the final dijkstra call get_recursive_adjs("T", 8)
 
