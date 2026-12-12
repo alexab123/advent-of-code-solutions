@@ -1,10 +1,7 @@
-from functools import lru_cache
-
-
 def solve(data):
     from collections import defaultdict
     from heapq import heappush, heappop
-    from functools import lru_cache
+    from functools import cache
     part1 = part2 = 0
     data = data.split("\n\n\n")
     data = [room.split("\n\n") for room in data]
@@ -19,7 +16,7 @@ def solve(data):
             if adj not in nodes:
                 continue
             yield adj, 1
-    @lru_cache
+    @cache
     def get_mundane_dists(room): # dists from edges to other edges
         nodes = set()
         left = right = top = bottom = (-1,-1)
@@ -36,9 +33,7 @@ def solve(data):
                         left = (r,c)
                     elif c == len(mundane_layout[0])-1:
                         right = (r,c)
-        dists = {}
-        for name in "lrtb":
-            dists[name] = [dict()]
+        dists = defaultdict(lambda: defaultdict(lambda: defaultdict(dict)))
         names = {left:"l", right:"r", top:"t", bottom:"b"}
         for start in names:
             d = dijkstra(start, names.keys(), lambda curr: get_mundane_adjs(curr, nodes))
@@ -46,12 +41,8 @@ def solve(data):
                 if other == start:
                     continue
                 if other in d:
-                    dists[names[start]][0][names[other]] = [d[other]]
-                else:
-                    dists[names[start]][0][names[other]] = [None]
+                    dists[names[start]][0][names[other]][0] = d[other]
         return dists
-
-
 
     def dijkstra(start, targets, get_adjs):
         dists = {start: 0}
@@ -77,25 +68,6 @@ def solve(data):
                 continue
             target_dists[target] = dists[target]
         return dists
-
-    def get_linked_adjs(curr, dists):
-        pass
-        # curr should be a tuple like this ((r,c), dir, i)
-        #
-        # Takes an dists dictionary that you access like this dists[(1,0)]["l"][8]["r"][5]) (returns distance from the 8th left to the 5th r of the recursive room at (1,0))
-        # and it needs to return all the adjs of a specific point (r,c)... how should it return the adjs? well we need to state that for example
-        # the 5 "r" is connected to the 5th "l" in the node to the right
-        # r,c = curr
-        # for dr, dc in dirs:
-        #     neighbour = (r+dr, c+dc)
-        #     if neighbour not in dists:
-        #         continue
-        # can rework this into maybe not even a function... can structure nodes as ((r,c), dir, i) so like ((1,0), "l", 5),
-        # then we just need to get adjs and distances which for this would be ((r,c+1), "r", 5), with a distance of 1
-        # if (r+1,c) in dists
-        # if (r-1, c) in dists
-        # if (r+1,c) in dists
-        # if (r-1, c) in dists
 
     opposites = {"l":"r", "r":"l", "t":"b", "b":"t"}
     dirs = {"l":(0,-1), "r":(0,1), "t":(-1,0), "b":(1,0)}
@@ -126,10 +98,8 @@ def solve(data):
         else:
             return index + c*size
 
-    @lru_cache
+    @cache
     def get_recursive_dists(room, expansions_left): # gets the adjs from the edges of the recursive room to the other edges in this form adjs["l"][8]["r"][5] where that returns the distance
-
-        print(expansions_left, room)
         if expansions_left == 0:
             return get_mundane_dists(room)
         recursive_layout = rooms[room][1]
@@ -198,8 +168,12 @@ def solve(data):
     # for room in rooms:
     #     mundane_adjs[room] = get_mundane_dists(room)
     recursive_adjs = {}
-    #print(get_mundane_dists("9"))
-    print(get_recursive_dists("T", 8)["l"][2]["r"][2])
+    def to_dict(obj):
+        if isinstance(obj, defaultdict):
+            return {k: to_dict(v) for k, v in obj.items()}
+        return obj
+    print(to_dict(get_mundane_dists("9")["r"][0]))
+    #print(get_recursive_dists("T", 3)["l"][2]["r"][2])
     #print(mundane_adjs["t"]["l"][0]["b"][0]) # distance from 0th l to 0th r
     # will call this at the end to get the adjs for the final dijkstra call get_recursive_adjs("T", 8)
 
