@@ -19,36 +19,31 @@ def solve(data):
     @cache
     def get_mundane_dists(room): # dists from edges to other edges
         nodes = set()
-        left = right = top = bottom = (-1,-1)
         mundane_layout = rooms[room][0] # Gets the mundane layout for this room
+        size = len(mundane_layout)
+        sides = {"l":(size//2, 0), "r":(size//2, size-1), "t":(0, size//2), "b":(size-1, size//2)}
+        names = {(size//2, 0):"l", (size//2, size-1):"r", (0, size//2):"t", (size-1, size//2):"b"}
         for r in range(len(mundane_layout)):
             for c in range(len(mundane_layout[0])):
                 if mundane_layout[r][c] == ".":
                     nodes.add((r,c))
-                    if r == 0:
-                        top = (r,c)
-                    elif r == len(mundane_layout)-1:
-                        bottom = (r,c)
-                    elif c == 0:
-                        left = (r,c)
-                    elif c == len(mundane_layout[0])-1:
-                        right = (r,c)
-        dists = defaultdict(lambda: defaultdict(lambda: defaultdict(dict)))
-        names = {left:"l", right:"r", top:"t", bottom:"b"}
+
+        dists = defaultdict(set)
         for start in names:
-            d = dijkstra(start, names.keys(), lambda curr: get_mundane_adjs(curr, nodes))
-            for other in names:
-                if other == start:
+            d = dijkstra(start, lambda curr: get_mundane_adjs(curr, nodes))
+            for adj in names:
+                if adj == start:
                     continue
-                if other in d:
-                    dists[names[start]][0][names[other]][0] = d[other]
+                if adj not in d:
+                    continue
+                dists[names[start]].add((names[adj], d[adj]))
         return dists
 
-    def dijkstra(start, targets, get_adjs):
+    def dijkstra(start, get_adjs):
         dists = {start: 0}
         visited = set()
         counter = 0
-        q = [(0, 0, start)]
+        q = [(0, counter, start)]
         while q:
             _, _, curr = heappop(q)
             if curr in visited:
@@ -60,31 +55,21 @@ def solve(data):
                     dists[adj] = dist
                     counter += 1
                     heappush(q, (dists[adj], counter, adj))
-        target_dists = {}
-        for target in targets:
-            if target == start:
-                continue
-            if target not in dists:
-                continue
-            target_dists[target] = dists[target]
         return dists
 
     opposites = {"l":"r", "r":"l", "t":"b", "b":"t"}
     dirs = {"l":(0,-1), "r":(0,1), "t":(-1,0), "b":(1,0)}
+    #dirs = {(0,-1):"l", (0,1):"r", (-1,0):"t", (1,0):"b"}
     def get_recursive_adjs(curr, prev_dists):
-        (r,c), direction, index = curr # for example (1,0), "l", 5
-        opposite = opposites[direction]
-        dc,dr = dirs[direction]
-        adj = (r+dr, c+dc)
-        if adj in prev_dists:
-            yield (adj, opposite, index), 1
-        for adj_direction, d in prev_dists[(r,c)][direction][index].items():
-            for adj_index, adj_dist in d.items():
-                yield ((r,c), adj_direction, adj_index), adj_dist
+        (r,c), dir = curr # for example (1,0), "l"
+        for adj_dir, dist in prev_dists[(r,c)][dir]: # adjs inside the same cell
+            yield ((r,c), adj_dir), dist
 
-
-
-
+        # adjs in neighbouring cells
+        dr,dc = dirs[dir]
+        ar,ac = (r+dr, c+dc)
+        if (ar,ac) in prev_dists:
+            yield ((ar, ac), opposites[dir]), 1
 
     def get_expanded_index(curr, dir, index, size):
         r,c = curr
@@ -107,39 +92,22 @@ def solve(data):
             for c in range(len(recursive_layout[0])):
                 prev_dists[(r,c)] = get_recursive_dists(recursive_layout[r][c], expansions_left-1)
 
-        size = expansions_left * len(recursive_layout) # Number of left openings at 0,0 room
-        expanded_size = size * len(recursive_layout)
-        edges = set()
-        for r in range(len(recursive_layout)):
-            for i in range(size):
-                edges.add(((r,0), "l", i))
-                edges.add(((r,len(recursive_layout[0])-1), "r", i))
-        for c in range(len(recursive_layout[0])):
-            for i in range(size):
-                edges.add(((0,c), "t", i))
-                edges.add(((len(recursive_layout)-1,c), "b", i))
+        size = expansions_left ** len(recursive_layout) * len(recursive_layout) # Number of left openings at 0,0 room
+        names = {(size//2, 0):"l", (size//2, size-1):"r", (0, size//2):"t", (size-1, size//2):"b"}
+        print(len(recursive_layout))
+        print(size, expansions_left)
 
-        dists = {}
-        for dir in "lrtb":
-            dists[dir] = [dict() for _ in range(expanded_size)]
-            for i in range(expanded_size):
-                dists[dir][i] = dict()
-                for d in "lrtb":
-                    dists[dir][i][d] = [None for _ in range(expanded_size)]
-
-        for start in edges:
-            (r,c), dir, index = start
-            d = dijkstra(start, edges, lambda curr: get_recursive_adjs(curr, prev_dists))
-            for edge in edges:
-                if edge == start:
+        dists = defaultdict(set)
+        for start, dir in names.items():
+            d = dijkstra((start, dir), lambda curr: get_recursive_adjs(curr, prev_dists))
+            for adj, adj_dir in names.items():
+                if adj == start:
                     continue
-                if edge not in d:
+                if (adj, adj_dir) not in d:
                     continue
-                (ar, ac), adj_dir, adj_index = edge
-                expanded_index = get_expanded_index((r,c), dir, index, size)
-                adj_expanded_index = get_expanded_index((ar,ac), adj_dir, adj_index, size)
-                dists[dir][expanded_index][adj_dir][adj_expanded_index] = d[edge]
+                dists[names[start]].add((names[adj], d[(adj, adj_dir)]))
         return dists
+
         # for r,c in prev_adjs: # Now we need to link up the adjs from each possibly recursive room here
         #     for dr, dc in (1,0), (-1,0), (0,1), (0,-1):
         #         neighbor = (r+dr, c+dc)
@@ -163,17 +131,12 @@ def solve(data):
 
 
 
-
-    mundane_adjs = {}
-    # for room in rooms:
-    #     mundane_adjs[room] = get_mundane_dists(room)
-    recursive_adjs = {}
     def to_dict(obj):
         if isinstance(obj, defaultdict):
             return {k: to_dict(v) for k, v in obj.items()}
         return obj
-    #print(to_dict(get_mundane_dists("9")["r"][0]))
-    print(to_dict(get_recursive_dists("T", 1)))
+    #print(to_dict(get_mundane_dists("T")))
+    print(get_recursive_dists("T", 1))
     #print(mundane_adjs["t"]["l"][0]["b"][0]) # distance from 0th l to 0th r
     # will call this at the end to get the adjs for the final dijkstra call get_recursive_adjs("T", 8)
 
