@@ -48,37 +48,9 @@ def solve(data):
             if not condition_satisfied(after_acc, cond):
                 dfs(after_acc, index-1)
                 if condition_satisfied(before_acc, cond):
-                    if (abs(before_acc-after_acc) <= 1):
-                        print(before_acc, after_acc)
                     dfs(before_acc, index-1)
             else:
                 dfs(before_acc, index-1)
-        return
-
-    def dfs_range(r, index):
-        if r == None:
-            return
-        if (r[0] == r[1]):
-            return
-        global part2
-        if index == -1:
-            if part2 % 10000 == 0:
-                pass
-                #print(part2)
-            part2 += 1
-            seen.add(r)
-            return
-        line = lines[index]
-        after_r = r
-        before_r = apply_line_reverse(line, r)
-        if len(line) == 3:
-            dfs_range(before_r, index-1)
-        else:
-            cond = (line[-2], int(line[-1]))
-            satisfied_after_r, not_satisfied_after_r = split_range_cond(after_r, cond)
-            satisfied_before_r, not_satisfied_before_r = split_range_cond(before_r, cond)
-            dfs_range(not_satisfied_after_r, index-1)
-            dfs_range(satisfied_before_r, index-1)
         return
     # 7 - (-1,10) if < 0
     # satisfied_after_r, not_satisfied_after_r = (-1,0), (0,10)
@@ -103,35 +75,51 @@ def solve(data):
     # (-5, 2)
 
 
+
+# (0,5) - want everything that gives any number in (0,5)
+
+# (2,5) -> (2,5), this is the range from the after that doesnt satisfy, it is always included in the adjacents
+#                 apply_reverse((2,5)) = (1,4) -> split_satisfy((1,4))[0], only get the range that is satisfied = (1,2)
+
+# (0,2) this range does satisfy-> adjs include apply_reverse((0,2))
+
+
+# 4 -> 5
+# acc acc + 1 if acc < 5
+
+# 5 -> 5
+
+
     def apply_line_reverse(line, r):
         s,e = r
         if line[1] == "+":
             s -= int(line[2]) # minus since we are going in reverse
             e -= int(line[2]) # minus since we are going in reverse
         else:
-            s = int(line[0]) - s
-            e = int(line[0]) - e
+            s = int(line[0]) - s + 1
+            e = int(line[0]) - e + 1
         return (min(s,e), max(s,e))
 
+    #(10, 20), (< 20)
     def split_range_cond(r, cond): # returns a tuple where the first tuple is the part of the range that satisfies cond, the second part is the range that doenst
         boundary = int(cond[-1])
         dir = cond[0]
         s,e = r
-        if s <= boundary < e: # ranges are (inclusive, exclusive)
+        if s < boundary < e: # ranges are (inclusive, exclusive)
             if dir == "<":
-                return (s, boundary+1), (boundary+1, e)
+                return (s, boundary), (boundary, e)
             else:
                 return (boundary+1, e), (s, boundary+1)
         else:
             if dir == "<":
-                if e < boundary: # then it satisfies
+                if s < boundary: # then it satisfies
                     return r, None
                 return None, r
             else:
                 if s > boundary: # then it satisfies
                     return r, None
                 return None, r
-
+    print(split_range_cond((10,20), ("<", 20)))
     def can_combine_ranges(r1, r2):
         s1, e1 = r1
         s2, e2 = r2
@@ -170,43 +158,85 @@ def solve(data):
     #dfs(target, len(lines)-1)
     #dfs_range((2026,2027), len(lines)-1)
     total = set()
-    q = [((2026, 2027), len(lines)-1)]
+    q = [((target,target+1), len(lines)-1)]
     while q:
         r, i = q.pop()
         if i == -1:
             total.add(r)
             continue
         line = lines[i]
-        after_r = r
-        before_r = apply_line_reverse(line, r)
         if len(line) == 3:
-            q.append((before_r, i-1))
+            q.append((apply_line_reverse(line, r), i-1))
         else:
-
-                        # if not condition_satisfied(after_acc, cond): # if its not satisfied after, then we defintely couldve came from what we are after, also couldve came from the apply_reverse of this if that satisfies
-                        #     dfs(after_acc, index-1)
-                        #     if condition_satisfied(before_acc, cond):
-                        #         if (abs(before_acc-after_acc) <= 1):
-                        #             print(before_acc, after_acc)
-                        #         dfs(before_acc, index-1)
-                        # else:
-                        #     dfs(before_acc, index-1)
-                        #
             cond = (line[-2], int(line[-1]))
-            satisfied_after_r, not_satisfied_after_r = split_range_cond(after_r, cond)
-            satisfied_before_r, not_satisfied_before_r = split_range_cond(before_r, cond)
-            print(r, line)
+            satisfied_after_r, not_satisfied_after_r = split_range_cond(r, cond)
             print(satisfied_after_r, not_satisfied_after_r)
-            print(satisfied_before_r, not_satisfied_before_r)
-            print(apply_line_reverse(line, satisfied_after_r) if satisfied_after_r is not None else None)
-            if satisfied_after_r != None:
-                q.append((apply_line_reverse(line, satisfied_after_r), i-1))
             if not_satisfied_after_r != None:
                 q.append((not_satisfied_after_r, i-1))
-            print()
+                satisfied_before = split_range_cond(apply_line_reverse(line, not_satisfied_after_r), cond)[0]
+                print("ASD", apply_line_reverse(line, not_satisfied_after_r))
+                print("AKJSD", split_range_cond(apply_line_reverse(line, not_satisfied_after_r), cond)[0], cond)
+                print(satisfied_before)
+                if satisfied_before != None:
+                    q.append((satisfied_before, i-1))
+            if satisfied_after_r != None:
+                satisfied_before = split_range_cond(apply_line_reverse(line, satisfied_after_r), cond)[0]
+                if satisfied_before != None:
+                    q.append((satisfied_before, i-1))
+    print(total)
+    p2 = set()
+    for s,e in total:
+        for i in range(s,e):
+            p2.add(i)
+    print(p2)
+    part2 = len(p2)
+   # dfs(target, len(lines)-1)
+    print(seen)
+            # (0,5) - want everything that gives any number in (0,5)
+
+            # (2,5) -> (2,5), this is the range from the after that doesnt satisfy, it is always included in the adjacents
+            #                 apply_reverse((2,5)) = (1,4) -> split_satisfy((1,4))[0], only get the range that is satisfied = (1,2)
+
+            # (0,2) this range does satisfy-> adjs include apply_reverse((0,2))
+
+
+            # 4 -> 5
+            # acc acc + 1 if acc < 5
+
+            # 5 -> 5
 
         # COMBINE RANGES IN QUEUE
-    print(total)
+        #
+        #
+        # 1 -> 4
+        # (2,5) -> (2,5), because
+
+        # want (0,5),
+        # split_after() = (0,2), (2,5)
+        # apply_reverse((2,5)) = (1,3)
+        # # 0 -> 5
+        # # 1 -> 4
+        # # 2 -> 3
+        # # 3 -> 2
+
+        # # 2 -> 3
+        # # 3 -> 2
+        # # 4 -> 1
+        # # 5 -> 0
+        # before() =
+
+        # if a number satisfies AFTER applying, then it can only come from something that also satisfies
+        # if a number does NOT satisfy AFTER applying, then it can come from something that also did not satisfy, but also couldve came from something that did but no longer does
+
+
+        # always include split_after[1] # if it doesnt satisfy after, we couldve got there from this
+        # also need to check apply_reverse(split_after[1]) ...
+
+    # print(4769-2386)
+    # print(4769-2385)
+    # print(apply_line_reverse(lines[0], (10,20)))
+
+
 
     return part1, part2
     # 7 - (-1,10) if < 0
