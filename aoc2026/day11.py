@@ -119,7 +119,6 @@ def solve(data):
                 if s > boundary: # then it satisfies
                     return r, None
                 return None, r
-    print(split_range_cond((2380, 2381), ('>', 2380)))
     def can_combine_ranges(r1, r2):
         if r2[0] < r1[0]:
             r1,r2 = r2,r1
@@ -166,61 +165,100 @@ def solve(data):
         return q
     total = set()
     q = [((target,target+1), len(lines)-1)]
-    while q:
-        curr_layer = set()
-        r, i = q.pop()
-        curr_layer.add((r,i))
-        if r[0] == r[1]:
-            continue
-        if i == -1:
-            s,e = r
-            part2 += e-s
-            if part2 % 1000000 == 0:
-                print(r, e-s)
-                print(part2)
-            #total.add(r)
-            continue
-        line = lines[i]
+
+    # while q:
+    #     curr_layer = set()
+    #     r, i = q.pop()
+    #     curr_layer.add((r,i))
+    #     if r[0] == r[1]:
+    #         continue
+    #     if i == -1:
+    #         s,e = r
+    #         part2 += e-s
+    #         if part2 % 1000000 == 0:
+    #             print(r, e-s)
+    #             print(part2)
+    #         #total.add(r)
+    #         continue
+    #     line = lines[i]
+    #     if len(line) == 3:
+    #         q.append((apply_line_reverse(line, r), i-1))
+    #     else:
+    #         cond = (line[-2], int(line[-1]))
+    #         satisfied_after_r, not_satisfied_after_r = split_range_cond(r, cond)
+    #         if not_satisfied_after_r != None:
+    #             #q.append((not_satisfied_after_r, i-1))
+    #             satisfied_before = split_range_cond(apply_line_reverse(line, not_satisfied_after_r), cond)[0]
+    #             if satisfied_before != None:
+    #                 #q.append((satisfied_before, i-1))
+
+    #                 r1, r2 = satisfied_before, not_satisfied_after_r
+    #                 #q.append((r1, i-1))
+    #                 if can_combine_ranges(r1,r2):
+    #                     q.append((combine_ranges(r1,r2), i-1))
+    #                 else:
+    #                     q.append((r1, i-1))
+    #                     q.append((r2, i-1))
+
+
+    #             else:
+    #                 q.append((not_satisfied_after_r, i-1))
+
+    #         if satisfied_after_r != None:
+    #             satisfied_before = split_range_cond(apply_line_reverse(line, satisfied_after_r), cond)[0]
+    #             if satisfied_before != None:
+    #                 if (satisfied_before[0] == satisfied_before[1]):
+    #                     print("ASDH",satisfied_after_r)
+    #                     print(line, apply_line_reverse(line, satisfied_after_r))
+    #                     print(cond, split_range_cond(apply_line_reverse(line, satisfied_after_r), cond)[0])
+    #                     print(satisfied_before)
+    #                     print()
+    #                 q.append((satisfied_before, i-1))
+    # print(total)
+
+
+
+    def preimage(r, line):
+        preimages = set()
         if len(line) == 3:
-            q.append((apply_line_reverse(line, r), i-1))
+            preimages.add(apply_line_reverse(line, r))
         else:
             cond = (line[-2], int(line[-1]))
             satisfied_after_r, not_satisfied_after_r = split_range_cond(r, cond)
             if not_satisfied_after_r != None:
-                #q.append((not_satisfied_after_r, i-1))
+                preimages.add(not_satisfied_after_r)
                 satisfied_before = split_range_cond(apply_line_reverse(line, not_satisfied_after_r), cond)[0]
                 if satisfied_before != None:
-                    #q.append((satisfied_before, i-1))
-
-                    r1, r2 = satisfied_before, not_satisfied_after_r
-                    #q.append((r1, i-1))
-                    if can_combine_ranges(r1,r2):
-                        q.append((combine_ranges(r1,r2), i-1))
-                    else:
-                        q.append((r1, i-1))
-                        q.append((r2, i-1))
-
-
-                else:
-                    q.append((not_satisfied_after_r, i-1))
-
+                    preimages.add(satisfied_before)
             if satisfied_after_r != None:
                 satisfied_before = split_range_cond(apply_line_reverse(line, satisfied_after_r), cond)[0]
                 if satisfied_before != None:
-                    if (satisfied_before[0] == satisfied_before[1]):
-                        print("ASDH",satisfied_after_r)
-                        print(line, apply_line_reverse(line, satisfied_after_r))
-                        print(cond, split_range_cond(apply_line_reverse(line, satisfied_after_r), cond)[0])
-                        print(satisfied_before)
-                        print()
-                    q.append((satisfied_before, i-1))
-    print(total)
+                    preimages.add(satisfied_before)
+        return preimages
 
-
-
-
-        #print(e-s)
-    #dfs(target, len(lines)-1)
+    def merge(ints):
+        ints = sorted(ints)
+        merged = []
+        merged.append(ints.pop(0))
+        for r2 in sorted(ints):
+            r1 = merged[-1]
+            if not can_combine_ranges(r1, r2):
+                merged.append(r2)
+            else:
+                merged[-1] = combine_ranges(r1,r2)
+        return merged
+    print("merge",merge([(2384, 2385), (2385, 2386)]))
+    print()
+    ints = {(2026,2027)}
+    for line in lines[::-1]:
+        new_ints = set()
+        for r in ints:
+            new_ints.update(preimage(r, line))
+        ints = merge(new_ints)
+    print(len(ints))
+    for r in ints:
+        s,e = r
+        part2 += e-s
 
     #print(p2 == seen)
 
@@ -304,7 +342,7 @@ def solve(data):
     # + 1 if < 26
     # 26
     # 259660000 too low pt2
-    #
+    # 2092202000000 probably too low
     #
     #
     #
